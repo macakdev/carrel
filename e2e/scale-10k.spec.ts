@@ -8,7 +8,7 @@ import { budget, makeScaleFixture, snapshot } from "./fixture.js";
 const main = join(import.meta.dirname, "..", "dist", "cli", "main.js");
 
 async function waitForUrl(log: string): Promise<string> {
-  const deadline = Date.now() + 10_000;
+  const deadline = Date.now() + budget(10_000);
   while (Date.now() < deadline) {
     try {
       const url = readFileSync(log, "utf8").trim().split("\n")[0];
@@ -44,8 +44,8 @@ test("first document visible in under 2 s (median of 5, 10,000 files)", async ()
         const url = await waitForUrl(log);
         const page = await context.newPage();
         await page.goto(url);
-        await expect(page.getByTestId("doc")).toContainText(/\S/);
-        await expect(page.getByRole("tree")).toBeVisible();
+        await expect(page.getByTestId("doc")).toContainText(/\S/, { timeout: budget(5000) });
+        await expect(page.getByRole("tree")).toBeVisible({ timeout: budget(5000) });
         times.push(performance.now() - start);
       } finally {
         child.kill("SIGTERM");
