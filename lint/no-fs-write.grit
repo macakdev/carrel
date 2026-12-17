@@ -1,0 +1,43 @@
+language js
+
+or {
+  `$fn($...)`,
+  `$obj.$fn($...)`
+} where {
+  $fn <: or {
+    `writeFile`,
+    `writeFileSync`,
+    `appendFile`,
+    `appendFileSync`,
+    `mkdir`,
+    `mkdirSync`,
+    `mkdtemp`,
+    `mkdtempSync`,
+    `rm`,
+    `rmSync`,
+    `rmdir`,
+    `rmdirSync`,
+    `unlink`,
+    `unlinkSync`,
+    `rename`,
+    `renameSync`,
+    `copyFile`,
+    `copyFileSync`,
+    `cp`,
+    `cpSync`,
+    `truncate`,
+    `truncateSync`,
+    `ftruncate`,
+    `ftruncateSync`,
+    `symlink`,
+    `symlinkSync`,
+    `chmod`,
+    `chmodSync`,
+    `chown`,
+    `chownSync`,
+    `utimes`,
+    `utimesSync`,
+    `createWriteStream`
+  },
+  register_diagnostic(span=$fn, message="File system write APIs are only allowed in src/server/session (AD-03, read-only).")
+}

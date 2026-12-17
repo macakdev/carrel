@@ -1,0 +1,17 @@
+schema: spec-driven
+
+context: |
+  Stack: TypeScript on Node >= 22.12, pnpm. Local Hono server, Preact + Vite UI, markdown-it, MiniSearch, chokidar, Vitest, Playwright (added by the first changes). Read-only, local, no telemetry.
+  Write every artifact (proposal, design, tasks, specs) in English.
+
+ship:
+  base: main
+  branch: 'change/<change-id>'
+  doc_state: .claude/doc-state.json
+  parallel: 2
+  slots: 1
+  lang: en
+  plugin: 1.1.0
+  ci: pnpm run ci
+  ci_task: pnpm run check
+  heavy: '^(pnpm (run )?(ci|build|e2e)|pnpm exec (playwright test|vite build)|pnpm (exec )?vitest run)'

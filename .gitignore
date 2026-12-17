@@ -1,0 +1,38 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Claude Code (local, per-user)
+.claude/settings.local.json
+.claude/worktrees/
+
+# Editors
+.idea/
+.vscode/
+*.swp
+
+# Secrets
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.jks
+*.keystore
+
+# Dependencies and build output
+node_modules/
+.build/
+DerivedData/
+build/
+dist/
+.venv/
+Pods/
+.gradle/
+.claude/.doc-push-pending
+.claude/ship/
+e2e/screenshots/
+playwright-report/
+test-results/
+.cache/

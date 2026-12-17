@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<title>carrel spike</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; }
+  code { font: 13px ui-monospace, monospace; }
+  #status { font-weight: 600; }
+  #log { font: 13px/1.6 ui-monospace, monospace; padding-left: 1.5rem; }
+  .hint { opacity: 0.7; }
+</style>
+</head>
+<body>
+<h1>carrel tab-reuse spike</h1>
+<p>Root id <code id="id"></code> · opened via <code id="via"></code> · <code>window.name</code> = <code id="wn"></code></p>
+<p id="status">connecting…</p>
+<p class="hint">Put another tab or app in front, then run the repeat command in a second terminal. Each event is listed below with the page state before and after.</p>
+<ol id="log"></ol>
+<script>
+  const ID = "__CARREL_ID__";
+  const via = new URLSearchParams(location.search).get("via") || "open";
+  const page = Math.random().toString(36).slice(2, 10);
+  window.name = "carrel-" + ID;
+  document.getElementById("id").textContent = ID;
+  document.getElementById("via").textContent = via;
+  document.getElementById("wn").textContent = window.name;
+
+  const status = document.getElementById("status");
+  const state = () => ({ hasFocus: document.hasFocus(), visibility: document.visibilityState });
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  function log(text) {
+    const li = document.createElement("li");
+    li.textContent = new Date().toLocaleTimeString() + "  " + text;
+    document.getElementById("log").prepend(li);
+  }
+
+  function flashTitle() {
+    const original = document.title;
+    let n = 0;
+    const t = setInterval(() => {
+      document.title = n % 2 === 0 ? "\u25CF carrel: already open" : original;
+      if (++n >= 6) { clearInterval(t); document.title = original; }
+    }, 400);
+  }
+
+  const events = new EventSource("/__spike/events?via=" + encodeURIComponent(via) + "&page=" + page);
+  events.addEventListener("hello", () => { status.textContent = "connected (page " + page + ")"; });
+  events.addEventListener("error", () => { status.textContent = "disconnected, retrying…"; });
+  events.addEventListener("focus", async (e) => {
+    const data = JSON.parse(e.data);
+    const before = state();
+    // Only the "focus" attempt calls window.focus(); "probe" and "check" just report the state.
+    if (data.attempt === "focus") window.focus();
+    await sleep(300);
+    const after = state();
+    if (data.attempt === "focus") flashTitle();
+    log(data.attempt + ": before " + JSON.stringify(before) + " after " + JSON.stringify(after));
+    fetch("/__spike/report", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ page, via, attempt: data.attempt, before, after, userAgent: navigator.userAgent }),
+    });
+  });
+</script>
+</body>
+</html>

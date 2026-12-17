@@ -1,0 +1,161 @@
+/* Search palette (R-010, board Search.Results). Colours come from the theme variables, so dark follows. */
+.search-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 88px 16px 16px;
+  box-sizing: border-box;
+  background: rgb(23 24 26 / 0.38);
+}
+
+.search-dialog {
+  width: 100%;
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 24px 60px rgb(0 0 0 / 0.25);
+}
+
+.search-input-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  border-bottom: 1px solid var(--border);
+  color: var(--muted);
+}
+
+.search-input-row input {
+  flex: 1;
+  min-width: 0;
+  min-height: 56px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 1.0625rem;
+}
+
+.search-dialog kbd {
+  font-family: var(--mono);
+  font-size: 0.6875rem;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 6px;
+  color: var(--muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.search-body {
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  max-height: 520px;
+  overflow-y: auto;
+}
+
+.search-note {
+  margin: 0;
+  padding: 24px 10px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.9375rem;
+}
+
+.search-group {
+  display: block;
+  padding: 10px 10px 6px;
+  font-size: 0.71875rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.search-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  padding: 6px 10px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.search-item[data-active="true"] {
+  background: var(--current);
+}
+
+.search-icon {
+  width: 16px;
+  padding-top: 2px;
+  text-align: center;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.search-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.search-main {
+  font-size: 0.90625rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.search-item[data-kind="file"] .search-main {
+  font-weight: 600;
+}
+
+.search-sub {
+  font-size: 0.78125rem;
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+
+.search-item[data-kind="file"] .search-sub {
+  font-family: var(--mono);
+}
+
+.search-dialog mark {
+  background: #ffe7b3;
+  color: #17181a;
+  border-radius: 2px;
+}
+
+.search-footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--nav-bg);
+  font-size: 0.75rem;
+  color: var(--muted);
+}
+
+.search-stats {
+  margin-left: auto;
+}

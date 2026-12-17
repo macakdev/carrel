@@ -1,0 +1,11 @@
+{
+  "name": "carrel-spike-scale-10k",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Throwaway spike: scan, parse, link index and MiniSearch on a generated 10,000-file Markdown folder.",
+  "dependencies": {
+    "markdown-it": "^15.1.0",
+    "minisearch": "^7.2.0"
+  }
+}

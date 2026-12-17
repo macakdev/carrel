@@ -1,0 +1,72 @@
+{
+  "name": "carrel",
+  "version": "0.1.0",
+  "description": "Read a folder of Markdown in the browser: tree, outline, links between docs. Local and read-only.",
+  "keywords": [
+    "markdown",
+    "markdown-viewer",
+    "markdown-reader",
+    "docs",
+    "documentation",
+    "cli",
+    "local-first",
+    "mermaid",
+    "wiki"
+  ],
+  "license": "MIT",
+  "author": "Juraj Macák",
+  "homepage": "https://github.com/macakdev/carrel#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/macakdev/carrel.git"
+  },
+  "bugs": {
+    "url": "https://github.com/macakdev/carrel/issues"
+  },
+  "type": "module",
+  "bin": {
+    "carrel": "dist/cli/main.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "lint": "biome check",
+    "test": "vitest run",
+    "check": "pnpm run typecheck && pnpm run lint && pnpm run test",
+    "build": "tsc -p tsconfig.build.json && vite build",
+    "e2e": "playwright test",
+    "playwright:install": "playwright install chromium",
+    "ci": "pnpm run check && pnpm run build && pnpm run e2e",
+    "prepublishOnly": "pnpm run check && pnpm run build"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.11",
+    "@playwright/test": "^1.66.0",
+    "@types/markdown-it": "^14.2.0",
+    "@types/node": "^26.6.12",
+    "@types/sanitize-html": "^2.16.2",
+    "mermaid": "12.4.1",
+    "preact": "^11.3.0",
+    "shiki": "4.6.0",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.13",
+    "chokidar": "6.0.1",
+    "hono": "^5.0.3",
+    "markdown-it": "^15.1.0",
+    "minisearch": "^7.2.0",
+    "sanitize-html": "2.18.2"
+  },
+  "packageManager": "pnpm@11.21.0+sha512.521705bce689924eac72f5a3587122f362689ef6571e55ba80076fd637c11132ecffada26fad4ea79c485bfddbfd3d5a2a5b05805a77e893de71ec8a6cca3bb1"
+}

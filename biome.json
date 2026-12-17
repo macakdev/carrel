@@ -1,0 +1,28 @@
+{
+  "$schema": "https://biomejs.dev/schemas/2.6.11/schema.json",
+  "files": {
+    "includes": [
+      "**",
+      "!dist",
+      "!test-results",
+      "!playwright-report",
+      "!node_modules",
+      "!openspec",
+      "!product",
+      "!spikes",
+      "!examples",
+      "!.cache",
+      "!.claude/ship",
+      "!pnpm-lock.yaml"
+    ]
+  },
+  "formatter": { "enabled": true, "indentStyle": "space", "indentWidth": 2, "lineWidth": 100 },
+  "linter": { "enabled": true },
+  "overrides": [
+    {
+      "includes": ["src/**", "!src/server/session/**"],
+      "plugins": ["./lint/no-fs-write.grit"]
+    }
+  ],
+  "vcs": { "enabled": false }
+}

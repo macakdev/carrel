@@ -1,0 +1,212 @@
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { type Linked, LinkedFrom } from "./LinkedFrom.js";
+import { onChange } from "./live.js";
+import { nearbyDocs } from "./nearby.js";
+import type { OutlineEntry } from "./Outline.js";
+import { enhance } from "./rich.js";
+import { navigate, toHref } from "./router.js";
+
+type State =
+  | { kind: "loading" }
+  | { kind: "empty" }
+  | { kind: "missing"; path: string }
+  | { kind: "gone"; path: string }
+  | { kind: "doc"; html: string };
+
+/** In-place navigation for links the server wrote (`/path#anchor`); modifier clicks and new-tab links keep the browser default. */
+function onArticleClick(e: MouseEvent): void {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+    return;
+  const a = (e.target as Element | null)?.closest?.("a");
+  if (!a || a.hasAttribute("target")) return;
+  const href = a.getAttribute("href");
+  if (!href?.startsWith("/") || href.startsWith("//")) return;
+  const url = new URL(a.href, location.href);
+  if (url.origin !== location.origin) return;
+  e.preventDefault();
+  let path = url.pathname.replace(/^\/+/, "");
+  let hash = url.hash.replace(/^#/, "");
+  try {
+    path = decodeURIComponent(path);
+    hash = decodeURIComponent(hash);
+  } catch {
+    // keep raw
+  }
+  navigate(path, hash);
+}
+
+function onNearbyClick(e: MouseEvent, path: string): void {
+  if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)
+    return;
+  e.preventDefault();
+  navigate(path);
+}
+
+export function Doc({
+  path,
+  hash = "",
+  paths = [],
+  onResolved,
+  onOutline,
+}: {
+  path: string;
+  hash?: string;
+  /** Tree order of the served folder; the deleted-document state lists the nearest of them. */
+  paths?: string[];
+  onResolved?: (path: string) => void;
+  onOutline?: (outline: OutlineEntry[]) => void;
+}) {
+  const [state, setState] = useState<State>({ kind: "loading" });
+  const latest = useRef(0);
+  const linkedSeq = useRef(0);
+  const resolved = useRef(onResolved);
+  resolved.current = onResolved;
+  const outline = useRef(onOutline);
+  outline.current = onOutline;
+  const ref = useRef<HTMLElement>(null);
+  const [linked, setLinked] = useState<Linked | null>(null);
+  // The document on screen, for reloads: its path, its HTML and the scroll position to give back.
+  const shown = useRef<{ path: string; html: string } | null>(null);
+  const keepScroll = useRef<number | null>(null);
+  const wanted = useRef(path);
+  wanted.current = path;
+
+  function fetchLinked(docPath: string): void {
+    const seq = ++linkedSeq.current;
+    fetch(`/api/doc?path=${encodeURIComponent(docPath)}&linked=only`)
+      .then((r) => (r.ok ? (r.json() as Promise<Linked>) : null))
+      .then((data) => {
+        if (data && seq === linkedSeq.current) setLinked(data);
+      })
+      .catch(() => {});
+  }
+
+  // `reload` is a refetch of what is on screen after a file change: no loading state, no flash,
+  // the scroll position stays, and a failure to reach the server leaves the page as it is.
+  function load(reload: boolean): void {
+    const id = ++latest.current;
+    const want = wanted.current;
+    // AD-18: the document first (`linked=0`, no wait for the link index), the Linked-from list after.
+    const url = want ? `/api/doc?path=${encodeURIComponent(want)}&linked=0` : "/api/doc?linked=0";
+    fetch(url)
+      .then(async (res) => {
+        if (id !== latest.current) return;
+        if (!res.ok) {
+          if (reload && res.status !== 404) return;
+          outline.current?.([]);
+          const was = shown.current?.path;
+          shown.current = null;
+          if (reload && was) return setState({ kind: "gone", path: was });
+          return setState(want ? { kind: "missing", path: want } : { kind: "empty" });
+        }
+        const body = (await res.json()) as { path: string; html: string; outline?: OutlineEntry[] };
+        if (id !== latest.current) return;
+        const prev = shown.current;
+        const same = reload && prev?.path === body.path;
+        if (!same || prev?.html !== body.html) {
+          keepScroll.current = same ? window.scrollY : null;
+          shown.current = { path: body.path, html: body.html };
+          setState({ kind: "doc", html: body.html });
+        }
+        outline.current?.(body.outline ?? []);
+        if (!want && !reload) resolved.current?.(body.path);
+        fetchLinked(body.path);
+      })
+      .catch(() => {
+        if (id !== latest.current || reload) return;
+        outline.current?.([]);
+        setState(want ? { kind: "missing", path: want } : { kind: "empty" });
+      });
+  }
+
+  useEffect(() => {
+    setLinked(null);
+    shown.current = null;
+    keepScroll.current = null;
+    load(false);
+  }, [path]);
+
+  // A change in the folder: reload the open document when it is named (or after a reconnect, or while
+  // the document is gone or missing so a restored file returns), otherwise only refresh Linked from.
+  useEffect(
+    () =>
+      onChange((c) => {
+        const open = shown.current?.path;
+        const named = (p: string) => c.paths.includes(p);
+        if (c.all || (open && named(open)) || (wanted.current && named(wanted.current))) {
+          load(true);
+        } else if (open) {
+          fetchLinked(open);
+        }
+      }),
+    [],
+  );
+
+  const isDoc = state.kind === "doc";
+  useEffect(() => {
+    const el = ref.current;
+    el?.addEventListener("click", onArticleClick);
+    return () => el?.removeEventListener("click", onArticleClick);
+  }, [isDoc]);
+
+  const html = state.kind === "doc" ? state.html : null;
+  // Give the scroll position back before the browser paints, and again once code blocks and diagrams
+  // have changed the heights.
+  useLayoutEffect(() => {
+    if (html !== null && keepScroll.current !== null) window.scrollTo(0, keepScroll.current);
+  }, [html]);
+  useEffect(() => {
+    if (html === null || !ref.current) return;
+    const y = keepScroll.current;
+    void enhance(ref.current).then(() => {
+      if (y !== null && keepScroll.current === y) {
+        window.scrollTo(0, y);
+        keepScroll.current = null;
+      }
+    });
+  }, [html]);
+  useEffect(() => {
+    if (html === null || !hash || keepScroll.current !== null) return;
+    document.getElementById(hash)?.scrollIntoView();
+  }, [html, hash]);
+
+  if (state.kind === "loading") return null;
+  if (state.kind === "empty") return <p>No Markdown files found in this folder.</p>;
+  if (state.kind === "missing")
+    return (
+      <p>
+        <code>{state.path}</code> was not found in this folder. Choose a file from the tree.
+      </p>
+    );
+  if (state.kind === "gone") {
+    const near = nearbyDocs(state.path, paths);
+    return (
+      <div class="gone" data-testid="gone" role="status">
+        <p>
+          <code>{state.path}</code> no longer exists.
+        </p>
+        {near.length > 0 && (
+          <>
+            <p class="gone-label">Nearby documents</p>
+            <ul>
+              {near.map((p) => (
+                <li key={p}>
+                  <a href={toHref(p)} onClick={(e) => onNearbyClick(e, p)}>
+                    {p}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </div>
+    );
+  }
+  // The server sanitizes the rendered HTML with sanitize-html (AD-03, AD-04), so the string is safe to insert.
+  return (
+    <>
+      <article ref={ref} data-testid="doc" dangerouslySetInnerHTML={{ __html: state.html }} />
+      {linked && <LinkedFrom data={linked} />}
+    </>
+  );
+}

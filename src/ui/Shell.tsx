@@ -1,0 +1,219 @@
+import { useEffect, useState } from "preact/hooks";
+import { Doc } from "./Doc.js";
+import { onChange, useLiveStatus } from "./live.js";
+import { Outline, type OutlineEntry } from "./Outline.js";
+import { currentHash, currentPath, navigate, replace, subscribe } from "./router.js";
+import { openSearch, shortcutLabel } from "./search-state.js";
+import { Tree } from "./Tree.js";
+import { getTheme, onTheme, setTheme } from "./theme.js";
+
+/** Below this width the tree and outline fold behind buttons (keep in step with shell.css). */
+const NARROW = "(max-width: 799.98px)";
+
+type Panel = "files" | "outline" | null;
+
+interface TreeData {
+  name: string;
+  paths: string[];
+}
+
+export function Shell() {
+  const [path, setPath] = useState(currentPath);
+  const [hash, setHash] = useState(currentHash);
+  const [resolved, setResolved] = useState("");
+  const [outline, setOutline] = useState<OutlineEntry[]>([]);
+  const [tree, setTree] = useState<TreeData | null>(null);
+  const [open, setOpen] = useState<Panel>(null);
+  const [theme, setThemeState] = useState(getTheme);
+  useEffect(() => onTheme(setThemeState), []);
+
+  useEffect(
+    () =>
+      subscribe(() => {
+        setPath(currentPath());
+        setHash(currentHash());
+      }),
+    [],
+  );
+  const live = useLiveStatus();
+  useEffect(() => {
+    const load = (keep: boolean) =>
+      fetch("/api/tree")
+        .then((r) => r.json() as Promise<TreeData>)
+        .then(setTree)
+        .catch(() => {
+          if (!keep) setTree({ name: "", paths: [] });
+        });
+    void load(false);
+    // The set of files changed (or the page was away): the tree follows without a reload.
+    return onChange((c) => {
+      if (c.tree) void load(true);
+    });
+  }, []);
+
+  // Widening the window returns the panels to their zones: no overlay survives.
+  useEffect(() => {
+    const mq = window.matchMedia(NARROW);
+    const onChange = () => {
+      if (!mq.matches) setOpen(null);
+    };
+    mq.addEventListener("change", onChange);
+    return () => mq.removeEventListener("change", onChange);
+  }, []);
+
+  // Choosing another document or heading closes the overlay.
+  useEffect(() => setOpen(null), [path, hash]);
+
+  // Escape closes the open overlay and gives the focus back to its button.
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      setOpen(null);
+      document.getElementById(`panel-button-${open}`)?.focus();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
+
+  // Opening an overlay moves the focus into it so the keys work at once.
+  useEffect(() => {
+    if (!open) return;
+    const zone = document.querySelector<HTMLElement>(
+      open === "files" ? ".shell > nav" : ".shell > aside",
+    );
+    zone?.querySelector<HTMLElement>('[tabindex="0"], a')?.focus();
+  }, [open]);
+
+  const current = path || resolved;
+  const hasOutline = outline.length > 0;
+  const toggle = (panel: Exclude<Panel, null>) => setOpen(open === panel ? null : panel);
+
+  return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: the click only closes an overlay after a link inside it was chosen; the keyboard path closes on the route change
+    <div
+      class="shell"
+      data-panel={open ?? ""}
+      onClick={(e) => {
+        if (open && (e.target as HTMLElement).closest("nav a, aside a")) setOpen(null);
+      }}
+    >
+      <header>
+        <button
+          type="button"
+          class="panel-button files-button"
+          id="panel-button-files"
+          aria-expanded={open === "files"}
+          onClick={() => toggle("files")}
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+          Files
+        </button>
+        <span class="brand">Carrel</span>
+        {tree?.name && <span class="folder">{tree.name}</span>}
+        <button
+          type="button"
+          class="search-field"
+          data-testid="search-field"
+          aria-label={`Search in ${tree?.name ?? "folder"}/`}
+          onClick={openSearch}
+        >
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="7" />
+            <path d="M20 20l-3.5-3.5" />
+          </svg>
+          <span class="search-field-label">Search in {tree?.name ?? "folder"}/</span>
+          <kbd>{shortcutLabel()}</kbd>
+        </button>
+        <div class="header-end">
+          {hasOutline && (
+            <button
+              type="button"
+              class="panel-button outline-button"
+              id="panel-button-outline"
+              aria-expanded={open === "outline"}
+              onClick={() => toggle("outline")}
+            >
+              On this page
+            </button>
+          )}
+          <span class="live" data-state={live} data-testid="live">
+            <span class="live-dot" aria-hidden="true" />
+            {live === "down" ? "Offline" : "Live"}
+          </span>
+          <button
+            type="button"
+            class="theme-toggle"
+            aria-label="Dark theme"
+            aria-pressed={theme === "dark"}
+            data-testid="theme-toggle"
+            onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
+          >
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              {theme === "dark" ? (
+                <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4M12 8a4 4 0 100 8 4 4 0 000-8z" />
+              ) : (
+                <path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z" />
+              )}
+            </svg>
+          </button>
+        </div>
+      </header>
+      {live === "down" && (
+        <div class="banner" role="status" data-testid="disconnected">
+          Disconnected from the Carrel server. Reconnecting…
+        </div>
+      )}
+      {tree ? (
+        <Tree name={tree.name} paths={tree.paths} current={current} onOpen={navigate} />
+      ) : (
+        <nav aria-label="Files" />
+      )}
+      <main>
+        <Doc
+          path={path}
+          hash={hash}
+          paths={tree?.paths}
+          onOutline={setOutline}
+          onResolved={(p) => {
+            replace(p);
+            setResolved(p);
+          }}
+        />
+      </main>
+      <aside aria-label={hasOutline ? "On this page" : undefined}>
+        <Outline entries={outline} path={current} />
+      </aside>
+      {open && <div class="scrim" aria-hidden="true" onClick={() => setOpen(null)} />}
+    </div>
+  );
+}

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" role="img" aria-label="carrel">
+  <title>carrel</title>
+  <rect width="128" height="128" rx="28" fill="#2457d6"/>
+  <!-- open book -->
+  <path d="M24 38c14-6 28-5 40 3v53c-12-8-26-9-40-3z" fill="#ffffff"/>
+  <path d="M104 38c-14-6-28-5-40 3v53c12-8 26-9 40-3z" fill="#ffffff" fill-opacity="0.82"/>
+  <!-- lines of text -->
+  <g stroke="#2457d6" stroke-width="4" stroke-linecap="round" stroke-opacity="0.5">
+    <path d="M36 58h18"/>
+    <path d="M36 70h18"/>
+    <path d="M36 82h12"/>
+    <path d="M74 58h18"/>
+    <path d="M74 70h18"/>
+    <path d="M74 82h12"/>
+  </g>
+  <!-- the link between two pages: the idea of carrel -->
+  <circle cx="64" cy="40" r="5.5" fill="#ffd166"/>
+</svg>

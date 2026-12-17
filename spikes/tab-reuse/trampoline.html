@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="color-scheme" content="light dark">
+<title>carrel spike: trampoline</title>
+<style>
+  body { font: 15px/1.5 system-ui, sans-serif; max-width: 46rem; margin: 2rem auto; padding: 0 1rem; }
+</style>
+</head>
+<body>
+<h1>carrel trampoline</h1>
+<p id="msg">Looking for the named tab…</p>
+<p><button id="again" type="button">Try again with a click</button></p>
+<script>
+  // window.name attempt: navigate the tab named "carrel-<id>" (if the browser finds it) and close this one.
+  const ID = "__CARREL_ID__";
+  const msg = document.getElementById("msg");
+
+  function jump(how) {
+    const w = window.open("/?via=name", "carrel-" + ID);
+    if (!w) {
+      msg.textContent = "window.open was blocked (" + how + "). Use the button to retry with a user click.";
+      return;
+    }
+    msg.textContent = "Sent to the named tab (" + how + "). Closing this tab…";
+    setTimeout(() => {
+      window.close();
+      msg.textContent = "Sent to the named tab (" + how + "). You can close this tab.";
+    }, 300);
+  }
+
+  document.getElementById("again").addEventListener("click", () => jump("with a click"));
+  jump("without a click");
+</script>
+</body>
+</html>
