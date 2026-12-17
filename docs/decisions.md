@@ -37,7 +37,7 @@ A browser is already installed, already renders Markdown well and already has se
 
 ### AD-02 TypeScript on Node 22.12+, distributed on npm
 
-One language for the server and the UI, and `npx carrel` needs no install step.
+One language for the server and the UI, and `npx carrel-md` needs no install step.
 
 ### AD-03 Read-only and local security
 

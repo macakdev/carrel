@@ -84,5 +84,5 @@ jobs:
           mkdir github-package
           tar -xzf "carrel-${VERSION}.tgz" -C github-package
           cd github-package/package
-          npm pkg set name="@${GITHUB_REPOSITORY_OWNER}/carrel"
+          npm pkg set name="@${GITHUB_REPOSITORY_OWNER}/carrel-md"
           npm publish --registry https://npm.pkg.github.com --access public --ignore-scripts

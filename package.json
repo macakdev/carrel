@@ -1,5 +1,5 @@
 {
-  "name": "carrel",
+  "name": "carrel-md",
   "version": "0.1.0",
   "description": "Read a folder of Markdown in the browser: tree, outline, links between docs. Local and read-only.",
   "keywords": [

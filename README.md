@@ -7,13 +7,13 @@
 **Read a folder of Markdown in your browser.**<br />
 Tree, outline, links between documents, search. Local and read-only. No config.
 
-[![npm](https://img.shields.io/npm/v/carrel.svg)](https://www.npmjs.com/package/carrel)
+[![npm](https://img.shields.io/npm/v/carrel-md.svg)](https://www.npmjs.com/package/carrel-md)
 [![CI](https://github.com/macakdev/carrel/actions/workflows/ci.yml/badge.svg)](https://github.com/macakdev/carrel/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Node](https://img.shields.io/node/v/carrel.svg)](package.json)
+[![Node](https://img.shields.io/node/v/carrel-md.svg)](package.json)
 
 ```bash
-npx carrel
+npx carrel-md
 ```
 
 <img src="docs/assets/demo.gif" alt="carrel opening a folder of Markdown: tree, outline, links between documents, Linked from, search, dark theme and live reload" width="800" />
@@ -30,7 +30,7 @@ carrel is the missing middle. Point it at a folder and read it like a small webs
 
 ```bash
 cd my-docs
-npx carrel
+npx carrel-md
 ```
 
 That's it. Your browser opens on `README.md` (or the first document), with the file tree on the left and the outline on the right.
@@ -80,10 +80,10 @@ You need **Node.js 22.12 or newer**.
 
 ```bash
 # run once, nothing to install
-npx carrel [folder]
+npx carrel-md [folder]
 
 # or install it
-npm install --global carrel
+npm install --global carrel-md
 carrel [folder]
 ```
 
@@ -103,11 +103,11 @@ Every [release](https://github.com/macakdev/carrel/releases) has the package att
 
 ```bash
 # the package from a release (no registry needed)
-npm install --global https://github.com/macakdev/carrel/releases/download/v0.1.0/carrel-0.1.0.tgz
+npm install --global https://github.com/macakdev/carrel/releases/download/v0.1.0/carrel-md-0.1.0.tgz
 
 # GitHub Packages (npm needs a GitHub token for this registry, even for a public package)
 echo "@macakdev:registry=https://npm.pkg.github.com" >> ~/.npmrc
-npm install --global @macakdev/carrel
+npm install --global @macakdev/carrel-md
 ```
 
 ### Using carrel with AI agents

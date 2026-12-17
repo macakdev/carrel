@@ -79,7 +79,7 @@ The reasons behind the big choices are in [`docs/decisions.md`](docs/decisions.m
 3. Run `pnpm run ci`, commit, and push to `main`. Wait for the CI to be green.
 4. `git tag vx.y.z && git push origin vx.y.z`.
 
-The [release workflow](.github/workflows/release.yml) checks that the tag matches `package.json`, runs the full `ci`, creates the GitHub release (notes come from `CHANGELOG.md`, the package is attached) and publishes to GitHub Packages as `@<owner>/carrel`. It also publishes to npm with provenance when the repository has an `NPM_TOKEN` secret.
+The [release workflow](.github/workflows/release.yml) checks that the tag matches `package.json`, runs the full `ci`, creates the GitHub release (notes come from `CHANGELOG.md`, the package is attached) and publishes to GitHub Packages as `@<owner>/carrel-md`. It also publishes to npm with provenance when the repository has an `NPM_TOKEN` secret.
 
 ## Code of Conduct
 

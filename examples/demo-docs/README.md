@@ -8,7 +8,7 @@ owner: platform team
 
 Lumen keeps your photo library in sync across every device you own, without a cloud account. This folder is the working handbook of the project: what we build, how it fits together and why.
 
-> Try it: open this folder with `npx carrel examples/demo-docs`, then press **⌘K** and type `sync`.
+> Try it: open this folder with `npx carrel-md examples/demo-docs`, then press **⌘K** and type `sync`.
 
 ## Start here
 

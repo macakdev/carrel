@@ -111,7 +111,7 @@ for (const theme of ["light", "dark"]) {
     <div class="logo">${logo}</div>
     <h1>carrel</h1>
     <p>Read a folder of Markdown in your browser. Local and read-only.</p>
-    <code>npx carrel</code>
+    <code>npx carrel-md</code>
   </div>
   <img class="shot" src="data:image/png;base64,${shot}">`;
   const context = await browser.newContext({ viewport: { width: 1280, height: 640 } });
