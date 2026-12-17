@@ -33,20 +33,6 @@ jobs:
       - run: pnpm exec playwright install --with-deps chromium
       - run: pnpm run ci
 
-  # Windows is a goal, not yet supported (see docs/decisions.md AD-20).
-  # This job shows how far it is; it must not block a merge.
-  windows-experimental:
-    name: windows-latest / Node 24 (experimental)
-    runs-on: windows-latest
-    continue-on-error: true
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 24
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install chromium
-      - run: pnpm run ci
+  # Windows is a goal, not yet supported (see docs/decisions.md AD-20 and the README roadmap).
+  # A Windows job returns here when paths, the symlink jail and the opener work there;
+  # on a Windows checkout git also needs `eol=lf` (a .gitattributes) or Biome fails on CRLF.
