@@ -3,7 +3,7 @@ name: Release
 # Runs when a version tag is pushed (git tag v0.1.0 && git push origin v0.1.0).
 # It checks the tag, builds, attaches the package to a GitHub release and publishes to
 #   - npm (only when the NPM_TOKEN secret exists), with provenance,
-#   - GitHub Packages as @<owner>/carrel.
+#   - GitHub Packages as @<owner>/carrel-md.
 on:
   push:
     tags: ["v*"]
@@ -57,7 +57,7 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" "carrel-${VERSION}.tgz" \
+          gh release create "${GITHUB_REF_NAME}" "carrel-md-${VERSION}.tgz" \
             --title "carrel ${VERSION}" \
             --notes-file release-notes.md \
             --verify-tag
@@ -66,7 +66,7 @@ jobs:
         if: env.NPM_TOKEN != ''
         env:
           NODE_AUTH_TOKEN: ${{ env.NPM_TOKEN }}
-        run: npm publish "carrel-${VERSION}.tgz" --provenance --access public
+        run: npm publish "carrel-md-${VERSION}.tgz" --provenance --access public
 
       - name: Note when npm was skipped
         if: env.NPM_TOKEN == ''
@@ -82,7 +82,7 @@ jobs:
           NODE_AUTH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           mkdir github-package
-          tar -xzf "carrel-${VERSION}.tgz" -C github-package
+          tar -xzf "carrel-md-${VERSION}.tgz" -C github-package
           cd github-package/package
           npm pkg set name="@${GITHUB_REPOSITORY_OWNER}/carrel-md"
           npm publish --registry https://npm.pkg.github.com --access public --ignore-scripts
