@@ -55,7 +55,7 @@
     "@types/sanitize-html": "^2.16.2",
     "mermaid": "12.4.1",
     "preact": "^11.3.0",
-    "shiki": "4.6.0",
+    "shiki": "4.6.1",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
