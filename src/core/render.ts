@@ -1,9 +1,13 @@
 import { posix } from "node:path";
 import MarkdownIt from "markdown-it";
+import { full as emoji } from "markdown-it-emoji";
+import footnote from "markdown-it-footnote";
 import sanitizeHtml from "sanitize-html";
+import { parse as parseYaml } from "yaml";
 import { makeSlugger, splitFrontmatter } from "./anchors.js";
 import { findDefs, type IdTarget, scanInline } from "./id-refs.js";
 import { resolveLink } from "./links.js";
+import { alertsPlugin, markPlugin, mathPlugin } from "./render-extras.js";
 
 // Raw HTML is allowed into markdown-it and then cleaned by `sanitize-html`
 // (AD-03, AD-04). Chosen because it runs on Node without a DOM (the server
@@ -18,10 +22,18 @@ const SANITIZE: sanitizeHtml.IOptions = {
     "summary",
     "del",
     "ins",
+    "sup",
+    "section",
+    "mark",
   ],
   allowedAttributes: {
-    a: ["href", "title", "target", "rel"],
+    a: ["href", "title", "target", "rel", "class"],
     span: ["class", "title"],
+    div: ["class", "role"],
+    sup: ["id", "class"],
+    section: ["class"],
+    ol: ["class"],
+    hr: ["class"],
     img: ["src", "alt", "title", "width", "height"],
     h1: ["id"],
     h2: ["id"],
@@ -29,7 +41,7 @@ const SANITIZE: sanitizeHtml.IOptions = {
     h4: ["id"],
     h5: ["id"],
     h6: ["id"],
-    li: ["id"],
+    li: ["id", "class"],
     tr: ["id"],
     input: ["type", "checked", "disabled"],
     details: ["class"],
@@ -40,7 +52,36 @@ const SANITIZE: sanitizeHtml.IOptions = {
   allowedClasses: {
     details: ["frontmatter"],
     code: ["language-*"],
-    span: ["broken-link", "broken-note", "id-ambiguous", "id-candidates"],
+    span: [
+      "broken-link",
+      "broken-note",
+      "id-ambiguous",
+      "id-candidates",
+      "markdown-alert-title",
+      "math",
+      "math-inline",
+      "math-display",
+      "fm-chip",
+      "fm-chip-status",
+    ],
+    div: [
+      "markdown-alert",
+      "markdown-alert-note",
+      "markdown-alert-tip",
+      "markdown-alert-important",
+      "markdown-alert-warning",
+      "markdown-alert-caution",
+      "markdown-alert-body",
+      "math",
+      "math-display",
+      "fm-chips",
+    ],
+    a: ["footnote-backref"],
+    sup: ["footnote-ref"],
+    li: ["footnote-item"],
+    ol: ["footnotes-list"],
+    section: ["footnotes"],
+    hr: ["footnotes-sep"],
   },
   allowedSchemes: ["http", "https", "mailto", "tel"],
   allowedSchemesByTag: { img: [] },
@@ -56,6 +97,16 @@ export { splitFrontmatter };
 const md = new MarkdownIt({ html: true, linkify: true });
 // Only text that carries a scheme becomes a link; "example.com" and plain e-mail addresses stay text.
 md.linkify.set({ fuzzyLink: false, fuzzyEmail: false, fuzzyIP: false });
+
+md.use(alertsPlugin).use(markPlugin).use(mathPlugin).use(footnote).use(emoji, { shortcuts: {} });
+// The id goes on the sup (not the link) so the back link can target it.
+md.renderer.rules.footnote_ref = (tokens, idx, options, env, slf) => {
+  const rules = slf.rules as Record<string, (...a: unknown[]) => string>;
+  const id = String(rules.footnote_anchor_name?.(tokens, idx, options, env, slf));
+  const caption = String(rules.footnote_caption?.(tokens, idx, options, env, slf));
+  const sub = Number((tokens[idx] as Token).meta?.subId ?? 0);
+  return `<sup class="footnote-ref" id="fnref${id}${sub > 0 ? `:${sub}` : ""}"><a href="#fn${id}">${caption}</a></sup>`;
+};
 
 md.core.ruler.after("inline", "heading_ids", (state) => {
   const next = makeSlugger();
@@ -197,8 +248,54 @@ md.core.ruler.after("inline", "id_refs", (state) => {
   return true;
 });
 
-function frontmatterHtml(front: string): string {
+const MAX_CHIPS = 8;
+const isScalar = (v: unknown): v is string | number | boolean =>
+  typeof v === "string" || typeof v === "number" || typeof v === "boolean";
+
+function rawFrontmatter(front: string): string {
   return `<details class="frontmatter"><summary>Frontmatter</summary><pre>${md.utils.escapeHtml(front)}</pre></details>\n`;
+}
+
+/** Chips under the title and an "all properties" table (AD-33); anything that is not a YAML mapping stays raw. */
+function frontmatterHtml(front: string): string {
+  let data: unknown;
+  try {
+    data = parseYaml(front);
+  } catch {
+    return rawFrontmatter(front);
+  }
+  if (data === null || typeof data !== "object" || Array.isArray(data))
+    return rawFrontmatter(front);
+  const esc = md.utils.escapeHtml;
+  const chips: string[] = [];
+  const rows: string[] = [];
+  for (const [key, value] of Object.entries(data as Record<string, unknown>)) {
+    const cell = Array.isArray(value)
+      ? value.map((v) => (isScalar(v) ? String(v) : JSON.stringify(v))).join(", ")
+      : isScalar(value)
+        ? String(value)
+        : value === null || value === undefined
+          ? ""
+          : JSON.stringify(value);
+    rows.push(`<tr><th>${esc(key)}</th><td>${esc(cell)}</td></tr>`);
+    if (Array.isArray(value)) {
+      for (const v of value)
+        if (isScalar(v)) chips.push(`<span class="fm-chip">${esc(String(v))}</span>`);
+    } else if (isScalar(value)) {
+      chips.push(
+        key === "status"
+          ? `<span class="fm-chip fm-chip-status">${esc(String(value))}</span>`
+          : `<span class="fm-chip">${esc(key)}: ${esc(String(value))}</span>`,
+      );
+    }
+  }
+  const strip =
+    chips.length > 0 ? `<div class="fm-chips">${chips.slice(0, MAX_CHIPS).join("")}</div>\n` : "";
+  const table =
+    rows.length > 0
+      ? `<details class="frontmatter"><summary>all properties</summary><table><tbody>${rows.join("")}</tbody></table></details>\n`
+      : "";
+  return strip + table;
 }
 
 export interface OutlineEntry {
@@ -256,13 +353,21 @@ export function renderMarkdown(
 ): string {
   const { front, body } = splitFrontmatter(src);
   const env: RenderEnv = { docPath, exists: opts.exists, ids: opts.ids };
-  const clean = sanitizeHtml(md.render(body, env), {
+  const html = md.render(body, env);
+  let joined = html;
+  if (front !== null) {
+    const block = frontmatterHtml(front);
+    const h1 = /^\s*<h1\b[^>]*>[\s\S]*?<\/h1>\n?/.exec(html);
+    joined = h1 ? h1[0] + block + html.slice(h1[0].length) : block + html;
+  }
+  return sanitizeHtml(joined, {
     ...SANITIZE,
     transformTags: {
       a: (tagName, attribs) => {
         const out: Record<string, string> = {};
         if (attribs.href !== undefined) out.href = attribs.href;
         if (attribs.title !== undefined) out.title = attribs.title;
+        if (attribs.class !== undefined) out.class = attribs.class;
         if (/^https?:/i.test(attribs.href ?? "")) {
           out.target = "_blank";
           out.rel = "noopener noreferrer";
@@ -278,5 +383,4 @@ export function renderMarkdown(
       },
     },
   });
-  return (front === null ? "" : frontmatterHtml(front)) + clean;
 }

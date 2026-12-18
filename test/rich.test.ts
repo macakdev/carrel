@@ -8,6 +8,27 @@ describe("languageOf", () => {
     expect(languageOf("language-sh")).toBe("bash");
     expect(languageOf("language-yml")).toBe("yaml");
   });
+  it("knows the AD-31 languages and their aliases", () => {
+    const cases: Record<string, string> = {
+      toml: "toml",
+      dockerfile: "dockerfile",
+      docker: "dockerfile",
+      c: "c",
+      cpp: "cpp",
+      "c++": "cpp",
+      csharp: "csharp",
+      "c#": "csharp",
+      cs: "csharp",
+      ruby: "ruby",
+      rb: "ruby",
+      php: "php",
+      xml: "xml",
+      graphql: "graphql",
+      gql: "graphql",
+    };
+    for (const [alias, id] of Object.entries(cases))
+      expect(languageOf(`language-${alias}`)).toBe(id);
+  });
   it("is null for unknown languages, no class and mermaid", () => {
     expect(languageOf("language-nosuchlang")).toBeNull();
     expect(languageOf("")).toBeNull();

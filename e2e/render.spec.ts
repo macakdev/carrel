@@ -35,7 +35,7 @@ test("the fixture document renders safely", async ({ page }) => {
     page.on("request", (req) => hosts.add(new URL(req.url()).hostname));
     await page.goto(url);
 
-    await expect(page.locator("article table")).toBeVisible();
+    await expect(page.locator("article > table")).toBeVisible();
     await expect(page.locator("article input[type=checkbox]")).toHaveCount(2);
     await expect(page.locator("article input[type=checkbox]").nth(1)).toBeChecked();
     const front = page.locator("details.frontmatter");

@@ -517,3 +517,47 @@ a {
   color: #ffe2a3;
   border-color: #6b5420;
 }
+
+@media print {
+  html:root[data-theme="dark"] {
+    --text: #17181a;
+    --text-2: #3b3d42;
+    --muted: #5e6066;
+    --bg: #ffffff;
+    --nav-bg: #fafaf8;
+    --border: #ecece8;
+    --current: #eceef2;
+    --accent: #2457d6;
+    --chevron: #6b6e75;
+    --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  }
+
+  .shell > header,
+  .shell > nav,
+  .shell > aside,
+  .scrim,
+  .search-backdrop {
+    display: none !important;
+  }
+
+  .shell {
+    display: block;
+    min-height: 0;
+  }
+
+  .shell > main {
+    padding: 0;
+    overflow: visible;
+  }
+
+  .shell > main > article {
+    max-width: none;
+  }
+
+  html,
+  body {
+    background: #ffffff;
+    color: #17181a;
+  }
+}

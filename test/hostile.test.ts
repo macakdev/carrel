@@ -27,7 +27,7 @@ function expectClean(html: string): void {
 }
 
 describe("render", () => {
-  test("the corpus is not empty", () => expect(files.length).toBeGreaterThanOrEqual(7));
+  test("the corpus is not empty", () => expect(files.length).toBeGreaterThanOrEqual(10));
   for (const f of files) {
     test(`${f} is sanitised`, () => {
       expectClean(renderMarkdown(readFileSync(join(CORPUS, f), "utf8"), f));

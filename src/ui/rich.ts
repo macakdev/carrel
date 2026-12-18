@@ -1,6 +1,7 @@
 // Browser-side enhancement of the server-rendered document (AD-04): Shiki highlighting and Mermaid diagrams.
 // Both libraries are bundled by Vite and loaded lazily; nothing is fetched from outside this origin.
 import type { HighlighterCore, LanguageInput } from "shiki/core";
+import { copyText } from "./copy.js";
 import { getTheme, onTheme } from "./theme.js";
 
 const ALIASES: Record<string, string> = {
@@ -35,6 +36,21 @@ const ALIASES: Record<string, string> = {
   rust: "rust",
   rs: "rust",
   java: "java",
+  toml: "toml",
+  dockerfile: "dockerfile",
+  docker: "dockerfile",
+  c: "c",
+  cpp: "cpp",
+  "c++": "cpp",
+  csharp: "csharp",
+  "c#": "csharp",
+  cs: "csharp",
+  ruby: "ruby",
+  rb: "ruby",
+  php: "php",
+  xml: "xml",
+  graphql: "graphql",
+  gql: "graphql",
 };
 
 // One dynamic import per language: Vite emits one chunk each and the browser loads only the ones a document uses.
@@ -57,6 +73,15 @@ const LOADERS: Record<string, () => Promise<{ default: LanguageInput }>> = {
   go: () => import("shiki/langs/go.mjs"),
   rust: () => import("shiki/langs/rust.mjs"),
   java: () => import("shiki/langs/java.mjs"),
+  toml: () => import("shiki/langs/toml.mjs"),
+  dockerfile: () => import("shiki/langs/dockerfile.mjs"),
+  c: () => import("shiki/langs/c.mjs"),
+  cpp: () => import("shiki/langs/cpp.mjs"),
+  csharp: () => import("shiki/langs/csharp.mjs"),
+  ruby: () => import("shiki/langs/ruby.mjs"),
+  php: () => import("shiki/langs/php.mjs"),
+  xml: () => import("shiki/langs/xml.mjs"),
+  graphql: () => import("shiki/langs/graphql.mjs"),
 };
 
 function rawLanguage(className: string | null | undefined): string | null {
@@ -225,8 +250,104 @@ function watchTheme(root: HTMLElement): void {
   });
 }
 
+const LINK_ICON =
+  '<svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true" focusable="false"><path fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" d="M6.5 9.5a3 3 0 0 0 4.2 0l2-2a3 3 0 0 0-4.2-4.2l-.8.8M9.5 6.5a3 3 0 0 0-4.2 0l-2 2a3 3 0 0 0 4.2 4.2l.8-.8"/></svg>';
+
+function flash(button: HTMLButtonElement, label: string, ok: boolean): void {
+  const before = button.dataset.label ?? button.textContent ?? "";
+  button.dataset.label = before;
+  if (ok) button.textContent = label;
+  button.dataset.copied = ok ? "true" : "false";
+  setTimeout(() => {
+    button.textContent = before;
+    delete button.dataset.copied;
+  }, 1500);
+}
+
+/** Wraps a code block in `div.code-block` with a header bar (language, Copy). Idempotent. */
+function addCodeHeader(pre: HTMLElement, code: HTMLElement): void {
+  if (pre.parentElement?.classList.contains("code-block")) return;
+  const wrap = document.createElement("div");
+  wrap.className = "code-block";
+  const head = document.createElement("div");
+  head.className = "code-head";
+  const label = document.createElement("span");
+  label.className = "code-lang";
+  label.textContent = rawLanguage(code.className) ?? "text";
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "code-copy";
+  button.textContent = "Copy";
+  button.setAttribute("aria-label", "Copy code");
+  button.addEventListener("click", () => {
+    void copyText((code.textContent ?? "").replace(/\n$/, "")).then((ok) =>
+      flash(button, "Copied", ok),
+    );
+  });
+  head.append(label, button);
+  pre.replaceWith(wrap);
+  wrap.append(head, pre);
+}
+
+/** A copy-link button on every heading that has an id; it copies the URL of that heading. */
+function addHeadingCopy(root: HTMLElement): void {
+  for (const h of root.querySelectorAll<HTMLElement>(
+    "h1[id], h2[id], h3[id], h4[id], h5[id], h6[id]",
+  )) {
+    if (h.querySelector(":scope > .heading-copy")) continue;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "heading-copy";
+    button.setAttribute("aria-label", "Copy link to this heading");
+    button.innerHTML = LINK_ICON;
+    button.addEventListener("click", () => {
+      const url = `${location.origin}${location.pathname}#${h.id}`;
+      void copyText(url).then((ok) => {
+        button.dataset.copied = ok ? "true" : "false";
+        setTimeout(() => delete button.dataset.copied, 1500);
+      });
+    });
+    h.append(button);
+  }
+}
+
+let katexReady: Promise<typeof import("katex").default> | null = null;
+
+/** Renders `.math` elements with KaTeX. Imports nothing when the document has no math (R-018). */
+export async function enhanceMath(root: HTMLElement): Promise<void> {
+  const nodes = Array.from(root.querySelectorAll<HTMLElement>(".math:not([data-math])"));
+  if (nodes.length === 0) return;
+  katexReady ??= Promise.all([import("katex"), import("katex/dist/katex.min.css")]).then(
+    ([m]) => m.default,
+  );
+  const katex = await katexReady;
+  for (const el of nodes) {
+    const source = el.textContent ?? "";
+    el.dataset.math = "done";
+    try {
+      katex.render(source, el, {
+        displayMode: el.classList.contains("math-display"),
+        throwOnError: true,
+        trust: false,
+        output: "htmlAndMathml",
+      });
+    } catch (err) {
+      el.textContent = source;
+      const note = document.createElement("span");
+      note.className = "math-error";
+      note.textContent = `Math error: ${err instanceof Error ? err.message : "invalid"}`;
+      el.after(note);
+    }
+  }
+}
+
 /** Highlights code blocks and draws Mermaid diagrams inside `root`. One block failing never stops the others. */
 export async function enhance(root: HTMLElement): Promise<void> {
+  for (const code of root.querySelectorAll<HTMLElement>("pre > code")) {
+    if (isMermaid(code.className)) continue;
+    addCodeHeader(code.parentElement as HTMLElement, code);
+  }
+  addHeadingCopy(root);
   const blocks = Array.from(root.querySelectorAll<HTMLElement>('pre > code[class*="language-"]'));
   let diagrams = false;
   for (const code of blocks) {
@@ -247,4 +368,9 @@ export async function enhance(root: HTMLElement): Promise<void> {
     }
   }
   if (diagrams) watchTheme(root);
+  try {
+    await enhanceMath(root);
+  } catch {
+    // math stays as source
+  }
 }

@@ -31,20 +31,88 @@ test("repeated headings get a counter", () => {
   expect(html).toContain('id="notes-1"');
 });
 
-test("frontmatter is a closed details before the body", () => {
-  const html = renderMarkdown("---\ntitle: A\n---\n# Body");
-  expect(html.startsWith('<details class="frontmatter">')).toBe(true);
+test("frontmatter becomes chips and a closed all-properties table", () => {
+  const html = renderMarkdown("---\ntitle: A\nstatus: draft\ntags: [x, y]\n---\n# Body");
+  expect(html).toContain('<span class="fm-chip">title: A</span>');
+  expect(html).toContain('<span class="fm-chip fm-chip-status">draft</span>');
+  expect(html).toContain('<span class="fm-chip">x</span>');
+  expect(html).toContain('<details class="frontmatter"><summary>all properties</summary>');
+  expect(html).toContain("<th>tags</th><td>x, y</td>");
   expect(html).not.toContain("open");
-  expect(html).toContain("<pre>title: A</pre>");
-  expect(html).toContain("<h1");
   expect(html).not.toContain("<hr");
-  expect(html).not.toContain("<p>title");
+});
+
+test("frontmatter chips come after the first heading", () => {
+  const html = renderMarkdown("---\ntitle: A\n---\n# Body\n\ntext");
+  expect(html.startsWith("<h1")).toBe(true);
+  expect(html.indexOf("fm-chips")).toBeGreaterThan(html.indexOf("</h1>"));
+  expect(html.indexOf("fm-chips")).toBeLessThan(html.indexOf("<p>text"));
+});
+
+test("frontmatter without a heading comes first, nested values only in the table", () => {
+  const html = renderMarkdown("---\nmeta:\n  a: 1\nn: 2\n---\ntext");
+  expect(html.startsWith('<div class="fm-chips">')).toBe(true);
+  expect(html).toContain('<span class="fm-chip">n: 2</span>');
+  expect(html).not.toContain("meta:");
+  expect(html).toContain('<th>meta</th><td>{"a":1}</td>');
+});
+
+test("at most eight chips", () => {
+  const keys = Array.from({ length: 12 }, (_, i) => `k${i}: v`).join("\n");
+  const html = renderMarkdown(`---\n${keys}\n---\n# T`);
+  expect(html.match(/class="fm-chip"/g)).toHaveLength(8);
+  expect(html).toContain("<th>k11</th>");
+});
+
+test("invalid YAML falls back to the raw text", () => {
+  const html = renderMarkdown("---\na: [1\nb: : :\n---\n# T");
+  expect(html).toContain("<summary>Frontmatter</summary><pre>a: [1");
+  expect(html).not.toContain("fm-chips");
 });
 
 test("frontmatter text is escaped", () => {
   const html = renderMarkdown("---\nx: <script>1</script>\n---\nbody");
   expect(html).toContain("&lt;script&gt;");
   expect(html).not.toContain("<script");
+});
+
+test("footnotes link both ways", () => {
+  const html = renderMarkdown("Text[^1]\n\n[^1]: The note.\n");
+  expect(html).toContain('<sup class="footnote-ref" id="fnref1"><a href="#fn1">[1]</a></sup>');
+  expect(html).toContain('<li id="fn1" class="footnote-item">');
+  expect(html).toContain('<a href="#fnref1" class="footnote-backref">');
+  expect(html).toContain('<section class="footnotes">');
+});
+
+test("mark, emoji and plain shortcuts", () => {
+  const html = renderMarkdown("==hot== :tada: :)");
+  expect(html).toContain("<mark>hot</mark>");
+  expect(html).toContain("\u{1F389}");
+  expect(html).toContain(":)");
+});
+
+test("alerts render as labelled cards", () => {
+  const html = renderMarkdown("> [!WARNING]\n> Careful **now**\n");
+  expect(html).toContain('class="markdown-alert markdown-alert-warning"');
+  expect(html).toContain('<span class="markdown-alert-title">Warning</span>');
+  expect(html).toContain("<strong>now</strong>");
+  expect(html).not.toContain("[!WARNING]");
+});
+
+test("math is source-only markup", () => {
+  const html = renderMarkdown("Inline $a<b$ and\n\n$$\nx^2\n$$\n");
+  expect(html).toContain('<span class="math math-inline">a&lt;b</span>');
+  expect(html).toContain('<div class="math math-display">x^2</div>');
+});
+
+test("the sanitizer drops classes and ids it does not know", () => {
+  const html = renderMarkdown(
+    '<div class="evil markdown-alert" id="x" onclick="a()">t</div><sup id="s" class="x">1</sup>',
+  );
+  expect(html).toContain('<div class="markdown-alert">');
+  expect(html).not.toContain("evil");
+  expect(html).not.toContain('id="x"');
+  expect(html).toContain('<sup id="s">1</sup>');
 });
 
 test("unclosed frontmatter is not frontmatter", () => {

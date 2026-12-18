@@ -70,6 +70,33 @@ describe("theme contrast (WCAG AA 4.5)", () => {
         ).toBeGreaterThanOrEqual(4.5);
       }
     });
+    it(`${name}: alert text and label on every card`, () => {
+      for (const kind of ["note", "tip", "important", "warning", "caution"]) {
+        const bg = scheme[`--alert-${kind}-bg`] as string;
+        expect(bg, kind).toBeDefined();
+        expect(contrast(scheme["--text"] as string, bg), `${kind} text`).toBeGreaterThanOrEqual(
+          4.5,
+        );
+        expect(
+          contrast(
+            scheme[`--alert-${kind}-fg`] as string,
+            scheme[`--alert-${kind}-label-bg`] as string,
+          ),
+          `${kind} label`,
+        ).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+    it(`${name}: mark and chips`, () => {
+      expect(
+        contrast(scheme["--text"] as string, scheme["--mark-bg"] as string),
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrast(scheme["--secondary"] as string, scheme["--chip-bg"] as string),
+      ).toBeGreaterThanOrEqual(4.5);
+      expect(
+        contrast(scheme["--chip-status-fg"] as string, scheme["--chip-status-bg"] as string),
+      ).toBeGreaterThanOrEqual(4.5);
+    });
     it(`${name}: error and muted text on the surface`, () => {
       expect(contrast(scheme["--err"] as string, scheme["--bg"] as string)).toBeGreaterThanOrEqual(
         4.5,
