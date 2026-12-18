@@ -144,6 +144,8 @@ try {
   await moveTo(page.locator("main"), 20);
   await scrollBy(2400, 40, 12);
   await page.getByTestId("linked-from").waitFor();
+  await pause(500);
+  await clickOn(page.getByTestId("linked-from").getByRole("heading")); // it starts collapsed
   await pause(1600);
 
   // 4. Search. The whole page scrolled, so go back to the header first.

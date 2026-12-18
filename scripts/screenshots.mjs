@@ -73,6 +73,7 @@ for (const theme of ["light", "dark"]) {
   const { page, context } = await open("light", wide, "/guides/sync-engine.md");
   const linked = page.getByTestId("linked-from");
   await linked.waitFor();
+  await linked.getByRole("heading").click(); // it starts collapsed
   await linked.scrollIntoViewIfNeeded();
   await page.waitForTimeout(400);
   // The page ends with blank padding; keep only the content.
