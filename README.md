@@ -42,11 +42,15 @@ That's it. Your browser opens on `README.md` (or the first document), with the f
 - **Outline.** A nested outline of `h1`–`h4` headings that follows your scroll position.
 - **Links between documents work.** Click `[text](other.md#section)` and you land at the section. A broken link is marked as broken, with an icon and text, not only a colour.
 - **"Linked from".** Every document ends with the list of documents that link to it, with a line of context. Great for finding what depends on a page.
-- **ID references.** Write `R-013` or `AD-04` in text and carrel links it to the heading or list item that defines it. Useful for requirement and decision documents.
+- **ID references.** Write `R-013` or `AD-04` in text and carrel links it to the heading, list item or table row that defines it. Any prefix works (`INV-0042`, `ADR-12`): a prefix counts once the folder defines it three times. Useful for requirement and decision documents.
+- **Several folders in one tab.** `carrel docs specs` serves both; a dropdown in the header switches between them. Search, "Linked from" and IDs stay within the current folder.
+- **What changed since you last read it.** Documents edited since your last visit get a dot in the tree (a collapsed folder shows one too). Open one and the changed blocks are tinted, with a summary bar and "Mark as read". The history stays in your browser.
+- **Copy for agent.** Select text, add a note, and copy a ready-made prompt that points the agent at the file and the passage. Notes live for the session.
 - **Live reload that keeps your place.** Edit a file (or let an agent edit it) and the page updates in under a second without scrolling you away. New and deleted files appear in the tree.
 - **⌘K search** over file names, headings and text.
-- **Rich rendering.** GitHub-style tables, task lists, quiet front matter, syntax highlighting ([Shiki](https://shiki.style)) and [Mermaid](https://mermaid.js.org) diagrams.
+- **Rich rendering.** GitHub-style tables, task lists, footnotes, emoji, alerts, `==mark==`, KaTeX math, front matter shown as chips, syntax highlighting ([Shiki](https://shiki.style)) and [Mermaid](https://mermaid.js.org) diagrams. Copy buttons on code blocks and heading links, and a print stylesheet.
 - **Light and dark theme** with a toggle in the header.
+- **A layout you can adjust.** Drag the edge of the file tree to resize it (it is remembered), and fold "Linked from" away when you do not need it.
 - **Narrow windows.** The tree and outline fold behind buttons, so a half-screen window is fine.
 - **One tab.** Run `carrel` again for the same folder and it reuses the open page instead of opening another tab.
 - **Fast on big folders.** On a generated folder of 10,000 files the first document is readable in about 70 ms and search answers in single-digit milliseconds. See [`spikes/scale-10k`](spikes/scale-10k/RESULT.md).
@@ -80,16 +84,16 @@ You need **Node.js 22.12 or newer**.
 
 ```bash
 # run once, nothing to install
-npx carrel-md [folder]
+npx carrel-md [folder...]
 
 # or install it
 npm install --global carrel-md
-carrel [folder]
+carrel [folder...]
 ```
 
 | Option       | Meaning                                                                                                     |
 | ------------ | ----------------------------------------------------------------------------------------------------------- |
-| `folder`     | Folder to serve. Default: the current directory.                                                            |
+| `folder...`  | Folders to serve, one or more. Default: the current directory.                                              |
 | `--no-open`  | Do not open the browser. Prints the URL.                                                                    |
 | `--port <n>` | Preferred port. Default `4747`; the next free port is used when it is busy. `--port 0` picks any free port. |
 | `--version`  | Print the version.                                                                                          |
@@ -103,7 +107,7 @@ Every [release](https://github.com/macakdev/carrel/releases) has the package att
 
 ```bash
 # the package from a release (no registry needed)
-npm install --global https://github.com/macakdev/carrel/releases/download/v0.1.0/carrel-md-0.1.0.tgz
+npm install --global https://github.com/macakdev/carrel/releases/download/v0.2.0/carrel-md-0.2.0.tgz
 
 # GitHub Packages (npm needs a GitHub token for this registry, even for a public package)
 echo "@macakdev:registry=https://npm.pkg.github.com" >> ~/.npmrc
