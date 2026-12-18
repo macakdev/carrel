@@ -3,6 +3,7 @@ import { ageLabel } from "./age.js";
 import { apiUrl } from "./api.js";
 import { type Linked, LinkedFrom } from "./LinkedFrom.js";
 import { onChange } from "./live.js";
+import { NoteForAgent } from "./NoteForAgent.js";
 import { nearbyDocs } from "./nearby.js";
 import type { OutlineEntry } from "./Outline.js";
 import { enhance } from "./rich.js";
@@ -72,7 +73,7 @@ export function Doc({
   onOutline,
   onMeta,
 }: {
-  /** The folder id the document belongs to. */
+  /** The folder id the document belongs to; notes for the agent are kept per folder id. */
   folder: string;
   path: string;
   hash?: string;
@@ -278,6 +279,7 @@ export function Doc({
       )}
       <article ref={ref} data-testid="doc" dangerouslySetInnerHTML={{ __html: state.html }} />
       {linked && <LinkedFrom data={linked} />}
+      <NoteForAgent path={path} folder={folder} article={ref} />
     </>
   );
 }

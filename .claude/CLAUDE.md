@@ -23,3 +23,5 @@ IDs (`[A-Z]{1,5}-` plus 2 to 5 digits, of a prefix the folder defines 3 times: `
 Search: `extractSearchDoc` (`src/core/search-doc.ts`) feeds `createSearchIndex` (`src/server/search-index.ts`, MiniSearch, built in chunks in the background, patched per watcher batch); route `GET /api/search`; palette in `src/ui/Search.tsx`, opened with `openSearch()` from `src/ui/search-state.ts`.
 
 Alerts, mark and math are own markdown-it rules in `src/core/render-extras.ts`; math is source-only markup that `enhanceMath` in `src/ui/rich.ts` renders with lazily imported KaTeX. Frontmatter chips are built in `frontmatterHtml` (`src/core/render.ts`) and inserted after the first H1 before sanitising. Print CSS is at the end of `doc.css` and `shell.css`.
+
+Notes for the agent: pure logic in `src/ui/notes.ts` (session storage `carrel-notes:<folder id>`, prompt builder), UI in `src/ui/NoteForAgent.tsx`, mounted by `Doc.tsx`; Alt+N opens the popover on a keyboard selection.

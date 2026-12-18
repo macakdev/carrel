@@ -677,3 +677,59 @@ a {
     color: #17181a;
   }
 }
+
+/* Notes for the agent (R-017, AD-34): tray at the bottom right */
+.note-tray {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 20;
+  width: min(380px, calc(100vw - 32px));
+  max-height: 60vh;
+  overflow: auto;
+  padding: 12px;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px rgb(0 0 0 / 0.18);
+  font-size: 13px;
+}
+.note-tray header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.note-tray header button {
+  margin-left: auto;
+}
+.note-count {
+  color: var(--muted);
+}
+.note-tray ol {
+  margin: 8px 0;
+  padding: 0;
+  list-style: none;
+}
+.note-tray li {
+  padding: 8px 0;
+  border-top: 1px solid var(--border);
+}
+.note-tray code {
+  color: var(--muted);
+  font-size: 12px;
+}
+.note-tray blockquote {
+  margin: 4px 0;
+  padding-left: 8px;
+  border-left: 3px solid var(--border);
+  color: var(--secondary);
+}
+.note-tray p {
+  margin: 4px 0 0;
+}
+@media print {
+  .note-tray {
+    display: none;
+  }
+}
