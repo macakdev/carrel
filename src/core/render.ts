@@ -142,10 +142,12 @@ type RenderEnv = {
   docPath?: string;
   exists?: (path: string) => boolean;
   ids?: (id: string) => IdTarget[] | null;
+  folder?: string;
 };
 
-function encodePath(path: string): string {
-  return `/${path.split("/").map(encodeURIComponent).join("/")}`;
+function encodePath(path: string, folder?: string): string {
+  const parts = folder === undefined ? [] : [folder];
+  return `/${[...parts, ...path.split("/")].map(encodeURIComponent).join("/")}`;
 }
 
 md.core.ruler.after("inline", "doc_links", (state) => {
@@ -161,7 +163,7 @@ md.core.ruler.after("inline", "doc_links", (state) => {
       const r = resolveLink(docPath, href);
       if (r.kind === "external") continue;
       if (r.kind === "internal" && (env.exists?.(r.target) ?? true)) {
-        open.attrSet("href", encodePath(r.target) + (r.anchor ? `#${r.anchor}` : ""));
+        open.attrSet("href", encodePath(r.target, env.folder) + (r.anchor ? `#${r.anchor}` : ""));
         continue;
       }
       const shown = r.kind === "internal" ? r.target : href;
@@ -184,9 +186,9 @@ md.core.ruler.after("inline", "doc_links", (state) => {
   return true;
 });
 
-function idMarkup(id: string, targets: IdTarget[]): string {
+function idMarkup(id: string, targets: IdTarget[], folder?: string): string {
   const link = (t: IdTarget, text: string) =>
-    `<a href="${md.utils.escapeHtml(encodePath(t.path) + (t.anchor ? `#${t.anchor}` : ""))}">${md.utils.escapeHtml(text)}</a>`;
+    `<a href="${md.utils.escapeHtml(encodePath(t.path, folder) + (t.anchor ? `#${t.anchor}` : ""))}">${md.utils.escapeHtml(text)}</a>`;
   if (targets.length === 1) return link(targets[0] as IdTarget, id);
   if (targets.length === 0)
     return `<span class="broken-link" title="Unresolved ID: ${id}">\u26a0 ${id}<span class="broken-note"> (unresolved ID)</span></span>`;
@@ -236,7 +238,7 @@ md.core.ruler.after("inline", "id_refs", (state) => {
         if (targets === null) {
           text(child.content.slice(h.start, h.end));
         } else {
-          m.content = idMarkup(h.id, targets);
+          m.content = idMarkup(h.id, targets, (state.env as RenderEnv).folder);
           out.push(m);
         }
         at = h.end;
@@ -321,7 +323,7 @@ export function outlineOf(src: string): OutlineEntry[] {
   return out;
 }
 
-function rewriteImage(src: string, docPath: string): string | null {
+function rewriteImage(src: string, docPath: string, folder?: string): string | null {
   if (
     src === "" ||
     /^[a-z][a-z0-9+.-]*:/i.test(src) ||
@@ -338,7 +340,7 @@ function rewriteImage(src: string, docPath: string): string | null {
   if (decoded === "" || decoded.includes("\0")) return null;
   const resolved = posix.normalize(posix.join(posix.dirname(docPath), decoded));
   if (resolved.startsWith("..") || posix.isAbsolute(resolved)) return null;
-  return `/api/asset?path=${encodeURIComponent(resolved)}`;
+  return `/api/${folder === undefined ? "" : `${encodeURIComponent(folder)}/`}asset?path=${encodeURIComponent(resolved)}`;
 }
 
 /**
@@ -349,10 +351,15 @@ function rewriteImage(src: string, docPath: string): string | null {
 export function renderMarkdown(
   src: string,
   docPath = "doc.md",
-  opts: { exists?: (path: string) => boolean; ids?: (id: string) => IdTarget[] | null } = {},
+  opts: {
+    exists?: (path: string) => boolean;
+    ids?: (id: string) => IdTarget[] | null;
+    /** The folder id: internal links, ID links and image URLs carry it (R-021). */
+    folder?: string;
+  } = {},
 ): string {
   const { front, body } = splitFrontmatter(src);
-  const env: RenderEnv = { docPath, exists: opts.exists, ids: opts.ids };
+  const env: RenderEnv = { docPath, exists: opts.exists, ids: opts.ids, folder: opts.folder };
   const html = md.render(body, env);
   let joined = html;
   if (front !== null) {
@@ -376,7 +383,7 @@ export function renderMarkdown(
       },
       img: (tagName, attribs) => {
         const out = { ...attribs };
-        const next = rewriteImage(attribs.src ?? "", docPath);
+        const next = rewriteImage(attribs.src ?? "", docPath, opts.folder);
         if (next === null) delete out.src;
         else out.src = next;
         return { tagName, attribs: out };

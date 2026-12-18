@@ -1,9 +1,9 @@
-import { existsSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, expect, test } from "vitest";
 import { type RunResult, run } from "../src/cli/main.js";
-import { readLock, rootHash } from "../src/server/session/lock.js";
+import { readLock } from "../src/server/session/lock.js";
 
 const tmp = (p: string) => mkdtempSync(join(tmpdir(), p));
 
@@ -91,13 +91,12 @@ async function waitForClients(url: string, n: number): Promise<void> {
 test("a first run opens once and writes the lock; closing removes it", async () => {
   const s = setup();
   const first = await carrel(s);
-  const hash = rootHash(realpathSync(s.folder));
-  const lock = readLock(s.state, hash);
-  expect(lock).toMatchObject({ pid: process.pid, rootHash: hash });
+  const lock = readLock(s.state);
+  expect(lock).toMatchObject({ pid: process.pid });
   expect(`http://127.0.0.1:${lock?.port}/`).toBe(urlOf(first.out));
   expect(opened(s.log)).toEqual([urlOf(first.out)]);
   await first.r.close?.();
-  expect(readLock(s.state, hash)).toBeNull();
+  expect(readLock(s.state)).toBeNull();
 });
 
 test("a repeat run with a connected page opens nothing, says already open and focuses the page", async () => {
@@ -138,29 +137,57 @@ test("once the page has left, a run opens a tab again", async () => {
   expect(opened(s.log)).toEqual([url, url]);
 });
 
-test("a different folder gets its own server and lock", async () => {
+test("Two folders, one tab: the first run serves both under one lock; a third joins without a second tab", async () => {
   const s = setup();
-  const other = tmp("carrel-reuse-other-");
-  writeFileSync(join(other, "b.md"), "# B\n");
-  const a = await carrel(s);
-  const p = await page(urlOf(a.out));
-  await waitForClients(urlOf(a.out), 1);
-  const b = await carrel(s, other);
-  expect(b.r.close).toBeDefined();
-  expect(urlOf(b.out)).not.toBe(urlOf(a.out));
-  expect(opened(s.log)).toEqual([urlOf(a.out), urlOf(b.out)]);
-  expect(readLock(s.state, rootHash(realpathSync(s.folder)))).not.toBeNull();
-  expect(readLock(s.state, rootHash(realpathSync(other)))).not.toBeNull();
+  const b = tmp("carrel-reuse-b-");
+  writeFileSync(join(b, "b.md"), "# B\n");
+  const c = tmp("carrel-reuse-c-");
+  writeFileSync(join(c, "c.md"), "# C\n");
+  const out: string[] = [];
+  const r = await run([s.folder, b, "--port", "0"], s.env, {
+    out: (l) => out.push(l),
+    err: () => {},
+    cwd: s.folder,
+  });
+  closers.push(r.close as () => Promise<void>);
+  const url = urlOf(out);
+  const names = (await (await fetch(`${url}api/folders`)).json()) as {
+    folders: { path: string }[];
+  };
+  expect(names.folders).toHaveLength(2);
+  expect(opened(s.log)).toEqual([url]);
+  const p = await page(url);
+  await waitForClients(url, 1);
+
+  const third = await carrel(s, c);
+  expect(third.r.close).toBeUndefined();
+  expect(third.out.join("\n")).toContain("added");
+  expect(opened(s.log)).toEqual([url]);
+  await p.until("event: folders");
+  await p.until("event: focus");
+  const after = (await (await fetch(`${url}api/folders`)).json()) as { folders: unknown[] };
+  expect(after.folders).toHaveLength(3);
+});
+
+test("Same folder twice: a repeat run of a held folder adds nothing", async () => {
+  const s = setup();
+  const first = await carrel(s);
+  const url = urlOf(first.out);
+  const p = await page(url);
+  await waitForClients(url, 1);
+  const again = await carrel(s);
+  expect(again.out.join("\n")).toContain("already open");
+  const body = (await (await fetch(`${url}api/folders`)).json()) as { folders: unknown[] };
+  expect(body.folders).toHaveLength(1);
   p.leave();
 });
 
 test("a stale lock is ignored and replaced", async () => {
   const s = setup();
-  const hash = rootHash(realpathSync(s.folder));
   const { writeLock } = await import("../src/server/session/lock.js");
-  writeLock(s.state, { pid: 999999, port: 1, rootHash: hash });
+  writeLock(s.state, { pid: 999999, port: 1 });
   const first = await carrel(s);
   expect(first.r.close).toBeDefined();
-  expect(readLock(s.state, hash)?.pid).toBe(process.pid);
+  expect(readLock(s.state)?.pid).toBe(process.pid);
   expect(opened(s.log)).toEqual([urlOf(first.out)]);
 });

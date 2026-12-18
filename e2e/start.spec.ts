@@ -27,7 +27,10 @@ test("the built CLI serves a page on 127.0.0.1", async ({ page }) => {
   const child: ChildProcess = spawn(
     "node",
     [join(import.meta.dirname, "..", "dist", "cli", "main.js"), fixture, "--port", "0"],
-    { env: { ...process.env, CARREL_OPENER: `log:${log}` }, stdio: "ignore" },
+    {
+      env: { ...process.env, CARREL_OPENER: `log:${log}`, CARREL_STATE_DIR: `${log}.state` },
+      stdio: "ignore",
+    },
   );
   try {
     const url = await waitForUrl(log);

@@ -26,7 +26,10 @@ async function serve(folder: string): Promise<{ url: string; stop: () => void }>
   const child: ChildProcess = spawn(
     "node",
     [join(import.meta.dirname, "..", "dist", "cli", "main.js"), folder, "--port", "0"],
-    { env: { ...process.env, CARREL_OPENER: `log:${log}` }, stdio: "ignore" },
+    {
+      env: { ...process.env, CARREL_OPENER: `log:${log}`, CARREL_STATE_DIR: `${log}.state` },
+      stdio: "ignore",
+    },
   );
   const url = (await waitForUrl(log)).replace(/\/$/, "");
   return { url, stop: () => child.kill() };
@@ -68,7 +71,7 @@ test("B linked from A1 and A2 shows both with context, an unlinked doc says so",
     });
     await entries.nth(0).click();
     await expect(page.getByRole("heading", { name: "Doc A1", level: 1 })).toBeVisible();
-    expect(new URL(page.url()).pathname).toBe("/a1.md");
+    expect(new URL(page.url()).pathname).toBe("/linked/a1.md");
     expect(await page.evaluate(() => (window as unknown as { marker?: string }).marker)).toBe(
       "alive",
     );
@@ -89,7 +92,7 @@ test("the document is visible before the Linked-from list arrives", async ({ pag
     const held = new Promise<void>((r) => {
       release = r;
     });
-    await page.route("**/api/doc?*linked=only*", async (route) => {
+    await page.route("**/api/*/doc?*linked=only*", async (route) => {
       await held;
       await route.continue();
     });
@@ -123,10 +126,14 @@ test("at least 10 documents of a product folder have an entry from a doc other t
   const before = snapshot(folder);
   const { url, stop } = await serve(folder);
   try {
-    const tree = (await (await request.get(`${url}/api/tree`)).json()) as { paths: string[] };
+    const tree = (await (await request.get(`${url}/api/sample-product/tree`)).json()) as {
+      paths: string[];
+    };
     let withEntry = 0;
     for (const p of tree.paths) {
-      const res = await request.get(`${url}/api/doc?path=${encodeURIComponent(p)}&linked=only`);
+      const res = await request.get(
+        `${url}/api/sample-product/doc?path=${encodeURIComponent(p)}&linked=only`,
+      );
       const body = (await res.json()) as { linkedFrom: { path: string }[] };
       if (body.linkedFrom.some((e) => e.path !== "00-Map.md")) withEntry++;
     }

@@ -1,8 +1,10 @@
 import { useEffect, useState } from "preact/hooks";
+import { apiUrl } from "./api.js";
 import { Doc, type DocMeta } from "./Doc.js";
+import { Folders } from "./Folders.js";
 import { onChange, useLiveStatus } from "./live.js";
 import { Outline, type OutlineEntry } from "./Outline.js";
-import { currentHash, currentPath, navigate, replace, subscribe } from "./router.js";
+import { currentFolder, currentHash, currentPath, navigate, replace, subscribe } from "./router.js";
 import { openSearch, shortcutLabel } from "./search-state.js";
 import { Tree } from "./Tree.js";
 import { getTheme, onTheme, setTheme } from "./theme.js";
@@ -18,6 +20,7 @@ interface TreeData {
 }
 
 export function Shell() {
+  const [folder, setFolder] = useState(currentFolder);
   const [path, setPath] = useState(currentPath);
   const [hash, setHash] = useState(currentHash);
   const [resolved, setResolved] = useState("");
@@ -31,6 +34,7 @@ export function Shell() {
   useEffect(
     () =>
       subscribe(() => {
+        setFolder(currentFolder());
         setPath(currentPath());
         setHash(currentHash());
       }),
@@ -39,18 +43,21 @@ export function Shell() {
   const live = useLiveStatus();
   useEffect(() => {
     const load = (keep: boolean) =>
-      fetch("/api/tree")
+      fetch(apiUrl("tree", folder))
         .then((r) => r.json() as Promise<TreeData>)
         .then(setTree)
         .catch(() => {
           if (!keep) setTree({ name: "", paths: [] });
         });
+    setTree(null);
+    setOutline([]);
+    setMeta(null);
     void load(false);
     // The set of files changed (or the page was away): the tree follows without a reload.
     return onChange((c) => {
-      if (c.tree) void load(true);
+      if (c.tree && (c.folder === undefined || c.folder === folder)) void load(true);
     });
-  }, []);
+  }, [folder]);
 
   // Widening the window returns the panels to their zones: no overlay survives.
   useEffect(() => {
@@ -132,23 +139,7 @@ export function Shell() {
           Files
         </button>
         <span class="brand">Carrel</span>
-        {tree?.name && (
-          // Slot for the folder dropdown (several-folders): one folder, so the button is inert.
-          <button type="button" class="folder-button" disabled aria-label={`Folder: ${tree.name}`}>
-            <svg
-              width="15"
-              height="15"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-              aria-hidden="true"
-            >
-              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
-            </svg>
-            <span class="folder-name">{tree.name}</span>
-          </button>
-        )}
+        {tree?.name && <Folders current={folder} name={tree.name} />}
         <button
           type="button"
           class="search-field"
@@ -227,6 +218,7 @@ export function Shell() {
       )}
       <main>
         <Doc
+          folder={folder}
           path={path}
           hash={hash}
           paths={tree?.paths}

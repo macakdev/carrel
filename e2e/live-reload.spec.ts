@@ -39,7 +39,10 @@ async function serve(folder: string, port = 0): Promise<Served> {
   const child: ChildProcess = spawn(
     "node",
     [join(import.meta.dirname, "..", "dist", "cli", "main.js"), folder, "--port", String(port)],
-    { env: { ...process.env, CARREL_OPENER: `log:${log}` }, stdio: "ignore" },
+    {
+      env: { ...process.env, CARREL_OPENER: `log:${log}`, CARREL_STATE_DIR: `${log}.state` },
+      stdio: "ignore",
+    },
   );
   const exited = new Promise<void>((done) => child.once("exit", () => done()));
   const url = (await waitForUrl(log)).replace(/\/$/, "");

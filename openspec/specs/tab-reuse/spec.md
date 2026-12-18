@@ -6,25 +6,9 @@ TBD - created by archiving change tab-reuse. Update Purpose after archive.
 
 ## Requirements
 
-### Requirement: One server per folder
-
-`carrel` SHALL write a lock file named after the hash of the served folder's real path into the OS state directory (`CARREL_STATE_DIR` overrides it) holding `{ pid, port, rootHash }`, and SHALL remove it when the server closes cleanly. A different folder SHALL get its own lock file and its own server. A lock whose server does not answer, whose pid is gone, or that answers for another folder SHALL be ignored and replaced.
-
-#### Scenario: Lock written and removed
-- **WHEN** `carrel` serves a folder and is then closed
-- **THEN** the lock file exists with this process's pid and port while it runs, and is gone afterwards
-
-#### Scenario: Different folder
-- **WHEN** `carrel` runs for folder A while a server for folder B is live
-- **THEN** a second server starts for A, on its own port, and B's lock file is untouched
-
-#### Scenario: Stale lock
-- **WHEN** a lock file names a port nothing listens on
-- **THEN** `carrel` starts a new server and replaces the lock
-
 ### Requirement: A repeat run reuses a connected page
 
-A repeat run for a folder whose server is live and has at least one page connected to `/api/events` SHALL send the page a `focus` event, open nothing, print `carrel: already open at <url> (switch to the tab marked ● in your browser)` and exit 0. The text SHALL NOT claim that the tab was brought to the front.
+A repeat run for a folder the live server already holds, with at least one page connected to `/api/events`, SHALL send the page a `focus` event, open nothing, print `carrel: already open at <url> (switch to the tab marked ● in your browser)` and exit 0. The text SHALL NOT claim that the tab was brought to the front.
 
 #### Scenario: Page connected
 - **WHEN** one page is connected and `carrel` runs again for the same folder
@@ -53,3 +37,19 @@ The routes that report the page count and send the `focus` event SHALL answer on
 #### Scenario: Foreign host
 - **WHEN** a session route is requested with a non-loopback `Host`
 - **THEN** the answer is 403
+
+### Requirement: One server per machine
+
+`carrel` SHALL write one lock file, keyed per server and not per folder, into the OS state directory (`CARREL_STATE_DIR` overrides it) holding `{ pid, port }`, and SHALL remove it when the server closes cleanly. A run that finds a live server SHALL join it (see several-folders) instead of starting another. A lock whose server does not answer `/api/session`, whose pid is gone, or whose answer carries another pid SHALL be ignored and replaced.
+
+#### Scenario: Lock written and removed
+- **WHEN** `carrel` serves folders and is then closed
+- **THEN** the lock file exists with this process's pid and port while it runs, and is gone afterwards
+
+#### Scenario: Second run joins
+- **WHEN** `carrel` runs for folder A while a server for folder B is live
+- **THEN** no second server starts, A is added to the live server and the lock is untouched
+
+#### Scenario: Stale lock
+- **WHEN** the lock file names a port nothing listens on
+- **THEN** `carrel` starts a new server and replaces the lock

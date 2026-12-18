@@ -91,6 +91,118 @@ a {
   cursor: default;
 }
 
+.folders {
+  position: relative;
+  display: inline-flex;
+  min-width: 0;
+}
+
+.folder-button[aria-expanded="true"] {
+  border-color: var(--accent);
+  background: var(--current);
+}
+
+.folder-button:not(:disabled) {
+  cursor: pointer;
+}
+
+.folder-caret {
+  font-size: 0.75rem;
+}
+
+.folder-menu {
+  position: absolute;
+  top: calc(100% + 0.375rem);
+  left: 0;
+  z-index: 20;
+  width: 26rem;
+  max-width: calc(100vw - 1.5rem);
+  box-sizing: border-box;
+  padding: 0.375rem;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 12px 32px rgba(23, 24, 26, 0.14);
+  font-family: var(--font);
+}
+
+.folder-option {
+  display: flex;
+  align-items: center;
+  gap: 0.625rem;
+  padding: 0.5rem 0.625rem;
+  border-radius: 0.5rem;
+  cursor: pointer;
+}
+
+.folder-option.active,
+.folder-option[aria-selected="true"] {
+  background: var(--current);
+}
+
+.folder-tile {
+  flex: none;
+  width: 1.75rem;
+  height: 1.75rem;
+  border-radius: 0.4375rem;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.folder-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.folder-title {
+  font-weight: 600;
+  font-size: 0.875rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folder-path {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.folder-tick {
+  margin-left: auto;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.folder-rule {
+  height: 1px;
+  background: var(--border);
+  margin: 0.25rem 0.125rem;
+}
+
+.folder-hint {
+  margin: 0;
+  padding: 0.375rem 0.625rem 0.5rem;
+  font-size: 0.78rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.folder-hint code {
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  color: var(--text);
+}
+
 .folder-name {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -373,10 +485,14 @@ a {
     gap: 0.5rem;
   }
 
-  .folder-button {
+  .folders {
     flex: 0 1 auto;
     min-width: 0;
     max-width: 40%;
+  }
+
+  .folder-button {
+    max-width: 100%;
   }
 
   .panel-button {

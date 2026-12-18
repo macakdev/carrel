@@ -29,7 +29,10 @@ test("links open in place, broken ones are inert, external ones open a new tab",
   const child: ChildProcess = spawn(
     "node",
     [join(import.meta.dirname, "..", "dist", "cli", "main.js"), fixture, "--port", "0"],
-    { env: { ...process.env, CARREL_OPENER: `log:${log}` }, stdio: "ignore" },
+    {
+      env: { ...process.env, CARREL_OPENER: `log:${log}`, CARREL_STATE_DIR: `${log}.state` },
+      stdio: "ignore",
+    },
   );
   try {
     const url = (await waitForUrl(log)).replace(/\/$/, "");
@@ -44,7 +47,7 @@ test("links open in place, broken ones are inert, external ones open a new tab",
     await page.getByTestId("doc").getByRole("link", { name: "second" }).click();
     await expect(page.getByRole("heading", { name: "Deep section" })).toBeInViewport();
     expect(new URL(page.url()).pathname + new URL(page.url()).hash).toBe(
-      "/docs/second.md#deep-section",
+      "/links/docs/second.md#deep-section",
     );
     expect(await page.evaluate(() => (window as unknown as { marker?: string }).marker)).toBe(
       "alive",
@@ -53,12 +56,12 @@ test("links open in place, broken ones are inert, external ones open a new tab",
     // Back returns to the start page.
     await page.goBack();
     await expect(page.getByRole("heading", { name: "Links" })).toBeVisible();
-    expect(new URL(page.url()).pathname).toBe("/README.md");
+    expect(new URL(page.url()).pathname).toBe("/links/README.md");
 
     // A link with ../ resolves to the start page itself.
     await expect(page.getByTestId("doc").getByRole("link", { name: "up" })).toHaveAttribute(
       "href",
-      "/README.md",
+      "/links/README.md",
     );
 
     // Broken link: marked by icon and text, inert.

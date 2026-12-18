@@ -5,11 +5,14 @@ export interface Change {
   paths: string[];
   tree: boolean;
   all?: boolean;
+  /** The folder id the batch belongs to; absent after a reconnect (any folder may have changed). */
+  folder?: string;
 }
 
 export type Status = "connecting" | "live" | "down";
 
 const handlers = new Set<(c: Change) => void>();
+const folderHandlers = new Set<() => void>();
 const watchers = new Set<(s: Status) => void>();
 let source: EventSource | null = null;
 let status: Status = "connecting";
@@ -52,12 +55,16 @@ function connect(): void {
   es.addEventListener("change", (e) => {
     try {
       const body = JSON.parse((e as MessageEvent<string>).data) as Change;
-      for (const h of handlers) h({ paths: body.paths ?? [], tree: body.tree === true });
+      for (const h of handlers)
+        h({ paths: body.paths ?? [], tree: body.tree === true, folder: body.folder });
     } catch {
       // a malformed event is ignored
     }
   });
   es.addEventListener("focus", flashTitle);
+  es.addEventListener("folders", () => {
+    for (const h of folderHandlers) h();
+  });
   es.addEventListener("error", () => {
     wasDown = true;
     setStatus("down");
@@ -79,6 +86,13 @@ export function onChange(fn: (c: Change) => void): () => void {
   handlers.add(fn);
   connect();
   return () => void handlers.delete(fn);
+}
+
+/** Calls `fn` when a folder was added to the server (and after a reconnect). Returns the unsubscribe. */
+export function onFolders(fn: () => void): () => void {
+  folderHandlers.add(fn);
+  connect();
+  return () => void folderHandlers.delete(fn);
 }
 
 /** The connection state of the change stream, for the Live indicator and the banner. */

@@ -6,11 +6,13 @@ import { join } from "node:path";
 import { afterAll, beforeAll, expect, test } from "vitest";
 import { createApp } from "../src/server/app.js";
 import { type Listening, listen } from "../src/server/listen.js";
+import { idOf } from "./folder-id.js";
 
 let server: Listening;
+let uiDir: string;
 
 beforeAll(async () => {
-  const uiDir = mkdtempSync(join(tmpdir(), "carrel-ui-"));
+  uiDir = mkdtempSync(join(tmpdir(), "carrel-ui-"));
   writeFileSync(join(uiDir, "index.html"), "<h1>carrel</h1>");
   server = await listen(createApp({ root: uiDir, uiDir }), { port: 0 });
 });
@@ -37,7 +39,7 @@ const get = (path: string, host: string) =>
 
 test("serves the UI on loopback hosts", async () => {
   for (const host of [`127.0.0.1:${server.port}`, `localhost:${server.port}`]) {
-    const res = await get("/", host);
+    const res = await get(`/${idOf(uiDir)}/`, host);
     expect(res.status).toBe(200);
     expect(await res.text()).toContain("carrel");
   }

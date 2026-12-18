@@ -1,13 +1,16 @@
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { Hono } from "hono";
+import { createRoots, type Roots } from "./roots.js";
 import { createRoutes } from "./routes/index.js";
 import type { Session } from "./session/session.js";
 import type { Watcher } from "./watch/watcher.js";
 
 export interface AppOptions {
-  /** The served folder (read-only). */
-  root: string;
+  /** The served folder (read-only); the one-folder form of `roots`. */
+  root?: string;
+  /** The folders to serve; wins over `root`. */
+  roots?: Roots;
   /** The built UI folder. */
   uiDir: string;
   /** File watcher; without one the server has no `/api/events` and the index expires after five seconds. */
@@ -47,10 +50,19 @@ export function createApp(opts: AppOptions): Hono {
     await next();
   });
 
-  app.route(
-    "/api",
-    createRoutes({ root: opts.root, watcher: opts.watcher, session: opts.session }),
-  );
+  let roots = opts.roots;
+  if (!roots) {
+    if (opts.root === undefined) throw new Error("createApp needs root or roots");
+    const own = createRoots();
+    if (opts.watcher) {
+      const root = own.attach(opts.root, opts.watcher);
+      // A watcher was handed in: its batches reach the pages without waiting for a first request.
+      void own.open(root.id);
+    } else own.add(opts.root);
+    roots = own;
+  }
+  const held = roots;
+  app.route("/api", createRoutes({ roots: held, session: opts.session }));
 
   app.get("*", async (c) => {
     let path: string;
@@ -59,9 +71,23 @@ export function createApp(opts: AppOptions): Hono {
     } catch {
       return c.text("Bad Request", 400);
     }
+    const first = path.split("/")[1] ?? "";
     const file = resolve(uiDir, `.${path}`);
     if (file !== uiDir && !file.startsWith(uiDir + sep)) return c.text("Forbidden", 403);
-    for (const candidate of [file, resolve(uiDir, "index.html")]) {
+    const known = held.get(first) !== undefined;
+    const isUiFile = await stat(file).then(
+      (st) => st.isFile(),
+      () => false,
+    );
+    if (!isUiFile && !known) {
+      const firstRoot = held.list()[0];
+      if (firstRoot && !path.startsWith("/api/")) {
+        const search = new URL(c.req.url).search;
+        const rest = path === "/" ? "/" : path;
+        return c.redirect(`/${encodeURIComponent(firstRoot.id)}${rest}${search}`, 302);
+      }
+    }
+    for (const candidate of isUiFile ? [file] : [resolve(uiDir, "index.html")]) {
       try {
         const body = await readFile(candidate);
         const type = TYPES[extname(candidate)] ?? "application/octet-stream";

@@ -10,6 +10,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { createApp } from "../src/server/app.js";
+import { idOf } from "./folder-id.js";
 
 function folder(files: Record<string, string>): string {
   const root = mkdtempSync(join(tmpdir(), "carrel-doc-"));
@@ -23,7 +24,7 @@ function folder(files: Record<string, string>): string {
 
 function api(root: string, query = "") {
   const app = createApp({ root, uiDir: root });
-  return app.request(`/api/doc${query}`, { headers: { host: "127.0.0.1" } });
+  return app.request(`/api/${idOf(root)}/doc${query}`, { headers: { host: "127.0.0.1" } });
 }
 
 const root = folder({
@@ -71,7 +72,7 @@ test("folder without Markdown is 404", async () => {
 test("a document with an image returns the rewritten src", async () => {
   const r = folder({ "docs/a.md": "![x](img/p.svg)" });
   const body = (await (await api(r, "?path=docs/a.md")).json()) as { html: string };
-  expect(body.html).toContain('src="/api/asset?path=docs%2Fimg%2Fp.svg"');
+  expect(body.html).toContain(`src="/api/${idOf(r)}/asset?path=docs%2Fimg%2Fp.svg"`);
 });
 
 test("links to existing documents are rewritten, others are broken", async () => {
@@ -87,8 +88,8 @@ test("links to existing documents are rewritten, others are broken", async () =>
   symlinkSync(join(outside, "o.md"), join(dir, "out.md"));
   const before = snapshot(dir);
   const body = (await (await api(dir, "?path=README.md")).json()) as { html: string };
-  expect(body.html).toContain('href="/a/b.md#x"');
-  expect(body.html.match(/href="\/a\/b\.md"/g)).toHaveLength(1);
+  expect(body.html).toContain(`href="/${idOf(dir)}/a/b.md#x"`);
+  expect(body.html.match(new RegExp(`href="/${idOf(dir)}/a/b\\.md"`, "g"))).toHaveLength(1);
   expect(body.html.match(/class="broken-link"/g)).toHaveLength(4);
   expect(body.html).not.toContain('href="/gone.md');
   expect(snapshot(dir)).toEqual(before);
@@ -97,7 +98,7 @@ test("links to existing documents are rewritten, others are broken", async () =>
 test("a link with ../ from a subfolder resolves", async () => {
   const dir = folder({ "a/b.md": "[r](../README.md)", "README.md": "# r" });
   const body = (await (await api(dir, "?path=a/b.md")).json()) as { html: string };
-  expect(body.html).toContain('href="/README.md"');
+  expect(body.html).toContain(`href="/${idOf(dir)}/README.md"`);
 });
 
 function snapshot(dir: string): string[] {
@@ -134,7 +135,7 @@ test("IDs resolve across documents; documents without an ID need no index", asyn
   });
   const before = readdirSync(r, { recursive: true }).sort();
   const a = (await (await api(r, "?path=a.md")).json()) as { html: string };
-  expect(a.html).toContain('<a href="/arch/d.md#ad-11-minimal">AD-11</a>');
+  expect(a.html).toContain(`<a href="/${idOf(r)}/arch/d.md#ad-11-minimal">AD-11</a>`);
   expect(a.html).toContain("(unresolved ID)");
   const p = (await (await api(r, "?path=plain.md")).json()) as { html: string };
   expect(p.html).toContain("Plain");

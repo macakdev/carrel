@@ -142,7 +142,7 @@ test("copy buttons copy the code and the heading link", async ({ page, context }
     await expect(btn).toBeVisible();
     await btn.click();
     expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(
-      new URL("/rules.md#alerts", url).toString(),
+      `${page.url().split("#")[0]}#alerts`,
     );
     // keyboard focus shows the button too
     await page.locator("article h2#inline").hover({ position: { x: 1, y: 1 } });

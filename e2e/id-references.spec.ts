@@ -29,7 +29,10 @@ test("IDs link to their definition, unknown ones are marked and ambiguous ones n
   const child: ChildProcess = spawn(
     "node",
     [join(import.meta.dirname, "..", "dist", "cli", "main.js"), fixture, "--port", "0"],
-    { env: { ...process.env, CARREL_OPENER: `log:${log}` }, stdio: "ignore" },
+    {
+      env: { ...process.env, CARREL_OPENER: `log:${log}`, CARREL_STATE_DIR: `${log}.state` },
+      stdio: "ignore",
+    },
   );
   try {
     const url = (await waitForUrl(log)).replace(/\/$/, "");
@@ -54,13 +57,13 @@ test("IDs link to their definition, unknown ones are marked and ambiguous ones n
     await expect(ambiguous.getByRole("link")).toHaveCount(2);
     await expect(ambiguous.getByRole("link").nth(0)).toHaveAttribute(
       "href",
-      "/old/requirements.md#r-001-superseded-requirement",
+      "/ids/old/requirements.md#r-001-superseded-requirement",
     );
 
     // Table-only ID: the mention links to the row, the row's doc lists it in Linked from.
     await expect(page.getByRole("link", { name: "IN-033", exact: true })).toHaveAttribute(
       "href",
-      "/inbox.md#id-in-033",
+      "/ids/inbox.md#id-in-033",
     );
     // Non-IDs stay plain text.
     await expect(page.locator("article")).toContainText("SHA-256");
@@ -68,7 +71,7 @@ test("IDs link to their definition, unknown ones are marked and ambiguous ones n
     // AD-12 is defined only by a table row in decisions.md.
     await expect(page.getByRole("link", { name: "AD-12", exact: true })).toHaveAttribute(
       "href",
-      "/decisions.md#id-ad-12",
+      "/ids/decisions.md#id-ad-12",
     );
 
     // Code stays as it is.
@@ -82,7 +85,7 @@ test("IDs link to their definition, unknown ones are marked and ambiguous ones n
     await page.getByRole("link", { name: "R-013", exact: true }).first().click();
     await expect(page.getByRole("heading", { name: "R-013 ID references" })).toBeInViewport();
     expect(new URL(page.url()).pathname + new URL(page.url()).hash).toBe(
-      "/requirements.md#r-013-id-references",
+      "/ids/requirements.md#r-013-id-references",
     );
 
     // An ID in the requirement links on to the decision far down the page.
@@ -107,7 +110,7 @@ test("IDs link to their definition, unknown ones are marked and ambiguous ones n
     await expect(page.locator("span.id-ambiguous")).toHaveCount(0);
     await expect(page.getByRole("link", { name: "AD-03", exact: true })).toHaveAttribute(
       "href",
-      "/decisions.md#ad-03-read-only-and-local-security",
+      "/ids/decisions.md#ad-03-read-only-and-local-security",
     );
     await page.goto(`${url}/inbox.md`);
     await expect(page.locator("tr#id-in-033")).toBeVisible();

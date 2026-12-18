@@ -43,7 +43,7 @@ async function linkedFrom(
   return { linkedFrom: entries, linkedFromTotal: from.length };
 }
 
-export function docRoute(root: string, ids: IdIndex): Hono {
+export function docRoute(root: string, ids: IdIndex, folder?: string): Hono {
   const app = new Hono();
   const base = resolve(root);
 
@@ -85,6 +85,7 @@ export function docRoute(root: string, ids: IdIndex): Hono {
         html: renderMarkdown(src, inside.rel, {
           exists: (p) => ok.has(p),
           ids: index ? (id) => idTargets(index, id) : undefined,
+          folder,
         }),
         outline: outlineOf(src),
       });

@@ -27,7 +27,10 @@ async function serve(): Promise<{ url: string; stop: () => void }> {
   const child: ChildProcess = spawn(
     "node",
     [join(import.meta.dirname, "..", "dist", "cli", "main.js"), fixture, "--port", "0"],
-    { env: { ...process.env, CARREL_OPENER: `log:${log}` }, stdio: "ignore" },
+    {
+      env: { ...process.env, CARREL_OPENER: `log:${log}`, CARREL_STATE_DIR: `${log}.state` },
+      stdio: "ignore",
+    },
   );
   return { url: await waitForUrl(log), stop: () => child.kill("SIGTERM") };
 }
@@ -109,7 +112,7 @@ test("1280 px: three zones, folder button, meta line, counts, tab title", async 
     // tab title: "<doc title> · <folder>", and it follows navigation
     await expect(page).toHaveTitle("Reader polish · reader");
     await page.locator("nav .row.dir", { hasText: "guides" }).click();
-    await page.locator('nav a.row[href="/guides/setup.md"]').click();
+    await page.locator('nav a.row[href="/reader/guides/setup.md"]').click();
     await expect(page.locator("article h1")).toHaveText("Setup guide");
     await expect(page).toHaveTitle("Setup guide · reader");
 

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { afterEach, expect, test } from "vitest";
 import { createApp } from "../src/server/app.js";
 import { createWatcher, type Watcher } from "../src/server/watch/watcher.js";
+import { idOf } from "./folder-id.js";
 
 const open: Watcher[] = [];
 afterEach(async () => {
@@ -47,7 +48,7 @@ test("the stream says hello, then names a changed file", async () => {
   const text = await readUntil(res, '"paths"');
   expect(text).toContain("event: hello");
   expect(text).toContain("event: change");
-  expect(text).toContain('data: {"paths":["a.md"],"tree":false}');
+  expect(text).toContain(`data: {"folder":"${idOf(root)}","paths":["a.md"],"tree":false}`);
 });
 
 test("a foreign host gets 403", async () => {
@@ -56,9 +57,10 @@ test("a foreign host gets 403", async () => {
   expect(res.status).toBe(403);
 });
 
-test("a server without a watcher has no event stream", async () => {
+test("a server without a watcher still answers the stream (nothing is watched until a folder is opened)", async () => {
   const root = mkdtempSync(join(tmpdir(), "carrel-events-"));
   const app = createApp({ root, uiDir: root });
   const res = await app.request("/api/events", { headers: { host: "127.0.0.1" } });
-  expect(res.status).toBe(404);
+  expect(res.status).toBe(200);
+  await res.body?.cancel();
 });

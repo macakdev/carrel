@@ -12,6 +12,7 @@ import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { renderMarkdown } from "../src/core/render.js";
 import { createApp } from "../src/server/app.js";
+import { idOf } from "./folder-id.js";
 
 const CORPUS = join(import.meta.dirname, "corpus");
 const files = readdirSync(CORPUS).filter((f) => f.endsWith(".md"));
@@ -61,7 +62,7 @@ describe("http", () => {
 
   for (const f of files) {
     test(`/api/doc ${f} is sanitised`, async () => {
-      const res = await req(`/api/doc?path=${encodeURIComponent(f)}`);
+      const res = await req(`/api/${idOf(root)}/doc?path=${encodeURIComponent(f)}`);
       expect(res.status).toBe(200);
       expectClean(((await res.json()) as { html: string }).html);
     });
@@ -69,7 +70,7 @@ describe("http", () => {
 
   test("../ and outside symlinks are refused", async () => {
     for (const p of ["../secret.md", "..%2Fsecret.md", "link.md", "out/x.md", "/etc/passwd"]) {
-      const res = await req(`/api/doc?path=${encodeURIComponent(p)}`);
+      const res = await req(`/api/${idOf(root)}/doc?path=${encodeURIComponent(p)}`);
       expect(res.status).toBeGreaterThanOrEqual(400);
       expect(await res.text()).not.toContain("TOP-SECRET");
     }
@@ -77,12 +78,12 @@ describe("http", () => {
 
   test("non-GET is refused", async () => {
     for (const method of ["POST", "PUT", "DELETE", "PATCH"]) {
-      expect((await req("/api/doc", { method })).status).toBe(405);
+      expect((await req(`/api/${idOf(root)}/doc`, { method })).status).toBe(405);
     }
   });
 
   test("a bad Host is refused", async () => {
-    expect((await req("/api/doc", {}, "evil.example")).status).toBe(403);
-    expect((await req("/api/doc", {}, "127.0.0.1.evil.example")).status).toBe(403);
+    expect((await req(`/api/${idOf(root)}/doc`, {}, "evil.example")).status).toBe(403);
+    expect((await req(`/api/${idOf(root)}/doc`, {}, "127.0.0.1.evil.example")).status).toBe(403);
   });
 });

@@ -39,6 +39,7 @@ test("a repeat run with the page open opens nothing, says already open and flash
     await page.goto(url as string);
     await expect(page.getByText("One document, used by the start-up browser test.")).toBeVisible();
     await expect(page.getByText("Live", { exact: true })).toBeVisible();
+    await expect.poll(() => page.title()).toContain("Basic fixture");
     const title = await page.title();
 
     const again = spawnSync("node", [cli, folder, "--port", "0"], { env, encoding: "utf8" });
@@ -54,7 +55,7 @@ test("a repeat run with the page open opens nothing, says already open and flash
   }
 });
 
-test("with no page open a repeat run opens the live server once; another folder starts its own", async () => {
+test("with no page open a repeat run opens the live server once; another folder joins it", async () => {
   const work = mkdtempSync(join(tmpdir(), "carrel-e2e-reuse-"));
   const a = join(work, "a");
   const b = join(work, "b");
@@ -75,9 +76,10 @@ test("with no page open a repeat run opens the live server once; another folder 
     expect(again.status).toBe(0);
     expect((await waitForLine(log, 2))[1]).toBe(urlA);
 
-    children.push(spawn("node", [cli, b, "--port", "0"], { env, stdio: "ignore" }));
+    const joined = spawnSync("node", [cli, b, "--port", "0"], { env, encoding: "utf8" });
+    expect(joined.status).toBe(0);
     const lines = await waitForLine(log, 3);
-    expect(lines[2]).not.toBe(urlA);
+    expect(lines[2]).toBe(`${urlA}b/`);
   } finally {
     for (const c of children) c.kill("SIGTERM");
   }

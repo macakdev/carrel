@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { createApp } from "../src/server/app.js";
+import { idOf } from "./folder-id.js";
 
 const SVG = '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>';
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
@@ -20,7 +21,7 @@ symlinkSync(join(outer, "secret.png"), join(root, "img", "link.png"));
 
 function get(query: string) {
   const app = createApp({ root, uiDir: root });
-  return app.request(`/api/asset${query}`, { headers: { host: "127.0.0.1" } });
+  return app.request(`/api/${idOf(root)}/asset${query}`, { headers: { host: "127.0.0.1" } });
 }
 
 test("serves svg with type and bytes", async () => {

@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import { expect, test } from "vitest";
 import { createApp } from "../src/server/app.js";
+import { idOf } from "./folder-id.js";
 
 function folder(files: string[]): string {
   const root = mkdtempSync(join(tmpdir(), "carrel-tree-"));
@@ -16,7 +17,7 @@ function folder(files: string[]): string {
 
 async function tree(root: string) {
   const app = createApp({ root, uiDir: root });
-  const res = await app.request("/api/tree", { headers: { host: "127.0.0.1" } });
+  const res = await app.request(`/api/${idOf(root)}/tree`, { headers: { host: "127.0.0.1" } });
   return { status: res.status, body: (await res.json()) as { name: string; paths: string[] } };
 }
 

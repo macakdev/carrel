@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { ageLabel } from "./age.js";
+import { apiUrl } from "./api.js";
 import { type Linked, LinkedFrom } from "./LinkedFrom.js";
 import { onChange } from "./live.js";
 import { nearbyDocs } from "./nearby.js";
@@ -50,7 +51,9 @@ function onArticleClick(e: MouseEvent): void {
   } catch {
     // keep raw
   }
-  navigate(path, hash);
+  const slash = path.indexOf("/");
+  if (slash < 0) navigate("", hash, path);
+  else navigate(path.slice(slash + 1), hash, path.slice(0, slash));
 }
 
 function onNearbyClick(e: MouseEvent, path: string): void {
@@ -61,6 +64,7 @@ function onNearbyClick(e: MouseEvent, path: string): void {
 }
 
 export function Doc({
+  folder,
   path,
   hash = "",
   paths = [],
@@ -68,6 +72,8 @@ export function Doc({
   onOutline,
   onMeta,
 }: {
+  /** The folder id the document belongs to. */
+  folder: string;
   path: string;
   hash?: string;
   /** Tree order of the served folder; the deleted-document state lists the nearest of them. */
@@ -94,10 +100,12 @@ export function Doc({
   const keepScroll = useRef<number | null>(null);
   const wanted = useRef(path);
   wanted.current = path;
+  const folderRef = useRef(folder);
+  folderRef.current = folder;
 
   function fetchLinked(docPath: string): void {
     const seq = ++linkedSeq.current;
-    fetch(`/api/doc?path=${encodeURIComponent(docPath)}&linked=only`)
+    fetch(apiUrl(`doc?path=${encodeURIComponent(docPath)}&linked=only`, folderRef.current))
       .then((r) => (r.ok ? (r.json() as Promise<Linked>) : null))
       .then((data) => {
         if (data && seq === linkedSeq.current) setLinked(data);
@@ -111,7 +119,8 @@ export function Doc({
     const id = ++latest.current;
     const want = wanted.current;
     // AD-18: the document first (`linked=0`, no wait for the link index), the Linked-from list after.
-    const url = want ? `/api/doc?path=${encodeURIComponent(want)}&linked=0` : "/api/doc?linked=0";
+    const route = want ? `doc?path=${encodeURIComponent(want)}&linked=0` : "doc?linked=0";
+    const url = apiUrl(route, folderRef.current);
     fetch(url)
       .then(async (res) => {
         if (id !== latest.current) return;
@@ -178,13 +187,14 @@ export function Doc({
     shown.current = null;
     keepScroll.current = null;
     load(false);
-  }, [path]);
+  }, [folder, path]);
 
   // A change in the folder: reload the open document when it is named (or after a reconnect, or while
   // the document is gone or missing so a restored file returns), otherwise only refresh Linked from.
   useEffect(
     () =>
       onChange((c) => {
+        if (c.folder !== undefined && c.folder !== folderRef.current) return;
         const open = shown.current?.path;
         const named = (p: string) => c.paths.includes(p);
         if (c.all || (open && named(open)) || (wanted.current && named(wanted.current))) {

@@ -323,3 +323,9 @@ test("a URL inside code stays code", () => {
   const html = renderMarkdown("`https://example.com` and\n\n```\nhttps://example.com\n```\n");
   expect(html).not.toContain("<a ");
 });
+
+test("with a folder, links, ID links and images carry it", () => {
+  const html = renderMarkdown("[a](b.md#x) ![i](p.png)", "docs/a.md", { folder: "my folder" });
+  expect(html).toContain('href="/my%20folder/docs/b.md#x"');
+  expect(html).toContain('src="/api/my%20folder/asset?path=docs%2Fp.png"');
+});

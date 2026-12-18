@@ -1,16 +1,16 @@
 import { Hono } from "hono";
 import { streamSSE } from "hono/streaming";
+import type { Roots } from "../roots.js";
 import type { Session } from "../session/session.js";
-import type { Watcher } from "../watch/watcher.js";
 
 const HEARTBEAT_MS = 15_000;
 
 /**
  * `GET /api/events`: Server-Sent Events for file changes (R-008). `hello` on connect, then one `change`
- * event per batch with the Markdown paths concerned and whether the set of files or folders changed.
+ * event per batch (with the folder id) with the Markdown paths concerned; `folders` when a folder is added and whether the set of files or folders changed.
  * The batch reaches the stream after the index has been patched (the index subscribes first).
  */
-export function eventsRoute(watcher: Watcher, session?: Session): Hono {
+export function eventsRoute(roots: Roots, session?: Session): Hono {
   const app = new Hono();
 
   app.get("/", (c) =>
@@ -20,15 +20,22 @@ export function eventsRoute(watcher: Watcher, session?: Session): Hono {
         stream.aborted ? undefined : stream.writeSSE({ event, data }),
       );
       let queue: Promise<unknown> = Promise.resolve();
-      const off = watcher.subscribe((batch) => {
+      const off = roots.onBatch((folder, batch) => {
         queue = queue
           .then(() =>
             stream.aborted
               ? undefined
               : stream.writeSSE({
                   event: "change",
-                  data: JSON.stringify({ paths: batch.paths, tree: batch.tree }),
+                  data: JSON.stringify({ folder, paths: batch.paths, tree: batch.tree }),
                 }),
+          )
+          .catch(() => {});
+      });
+      const offFolders = roots.onChange(() => {
+        queue = queue
+          .then(() =>
+            stream.aborted ? undefined : stream.writeSSE({ event: "folders", data: "{}" }),
           )
           .catch(() => {});
       });
@@ -38,6 +45,7 @@ export function eventsRoute(watcher: Watcher, session?: Session): Hono {
       await new Promise<void>((done) => {
         stream.onAbort(() => {
           off();
+          offFolders();
           leave?.();
           clearInterval(beat);
           done();

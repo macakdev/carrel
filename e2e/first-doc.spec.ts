@@ -37,7 +37,7 @@ test("first document text appears in under 2 s (median of 5, 200 files)", async 
       const log = join(work, `opener-${run}.log`);
       const start = performance.now();
       const child = spawn("node", [main, fixture, "--port", "0"], {
-        env: { ...process.env, CARREL_OPENER: `log:${log}` },
+        env: { ...process.env, CARREL_OPENER: `log:${log}`, CARREL_STATE_DIR: `${log}.state` },
         stdio: "ignore",
       });
       const context = await browser.newContext();

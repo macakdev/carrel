@@ -3,6 +3,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, test } from "vitest";
 import { createApp } from "../src/server/app.js";
+import { idOf } from "./folder-id.js";
 
 function folder(files: Record<string, string>): string {
   const root = mkdtempSync(join(tmpdir(), "carrel-linked-"));
@@ -16,7 +17,9 @@ function folder(files: Record<string, string>): string {
 
 async function get(root: string, query: string) {
   const app = createApp({ root, uiDir: root });
-  const res = await app.request(`/api/doc?${query}`, { headers: { host: "127.0.0.1" } });
+  const res = await app.request(`/api/${idOf(root)}/doc?${query}`, {
+    headers: { host: "127.0.0.1" },
+  });
   return { status: res.status, body: (await res.json()) as Record<string, unknown> };
 }
 

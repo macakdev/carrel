@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
+import { apiUrl } from "./api.js";
 import { navigate, toHref } from "./router.js";
 import { closeSearch, openSearch, useSearchOpen } from "./search-state.js";
 
@@ -77,7 +78,7 @@ export function Search() {
       return;
     }
     const ctl = new AbortController();
-    fetch(`/api/search?q=${encodeURIComponent(query)}`, { signal: ctl.signal })
+    fetch(apiUrl(`search?q=${encodeURIComponent(query)}`), { signal: ctl.signal })
       .then((r) => (r.ok ? (r.json() as Promise<Answer>) : null))
       .then((a) => {
         if (!a || mine !== seq.current) return;

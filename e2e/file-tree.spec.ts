@@ -27,7 +27,11 @@ test("tree, URL, Back, reload, not found, keyboard, shell", async ({ page }) => 
   makeFixture(fixture);
   const before = snapshot(fixture);
   const child: ChildProcess = spawn("node", [main, fixture, "--port", "0"], {
-    env: { ...process.env, CARREL_OPENER: `log:${join(work, "opener.log")}` },
+    env: {
+      ...process.env,
+      CARREL_OPENER: `log:${join(work, "opener.log")}`,
+      CARREL_STATE_DIR: join(work, "state"),
+    },
     stdio: "ignore",
   });
   try {
@@ -42,7 +46,7 @@ test("tree, URL, Back, reload, not found, keyboard, shell", async ({ page }) => 
     await expect(page.getByRole("complementary", { name: "On this page" })).toHaveCount(1);
     await expect(page.getByRole("main")).toBeVisible();
     await expect(page.locator('a[aria-current="page"]')).toHaveText("README.md");
-    expect(new URL(page.url()).pathname).toBe("/README.md");
+    expect(new URL(page.url()).pathname).toBe("/fixture/README.md");
     await page.screenshot({ path: join(import.meta.dirname, "screenshots", "reader-main.png") });
 
     // Keyboard: focus a folder, ArrowRight expands it.
@@ -58,10 +62,10 @@ test("tree, URL, Back, reload, not found, keyboard, shell", async ({ page }) => 
     await page.getByRole("treeitem", { name: "section-0" }).locator("> .row").click();
     await page.getByRole("link", { name: "doc-0.md" }).click();
     await expect(page.getByRole("heading", { name: "Document 0" })).toBeVisible();
-    expect(new URL(page.url()).pathname).toBe("/section-0/doc-0.md");
+    expect(new URL(page.url()).pathname).toBe("/fixture/section-0/doc-0.md");
     await page.goBack();
     await expect(page.getByText(MARKER)).toBeVisible();
-    expect(new URL(page.url()).pathname).toBe("/README.md");
+    expect(new URL(page.url()).pathname).toBe("/fixture/README.md");
     await page.goForward();
     await expect(page.getByRole("heading", { name: "Document 0" })).toBeVisible();
 
