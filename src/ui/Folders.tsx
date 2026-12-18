@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "preact/hooks";
-import { type FolderInfo, initials, useFolders } from "./folder-list.js";
+import { type FolderInfo, initials, useChangedCounts, useFolders } from "./folder-list.js";
 import { navigate } from "./router.js";
 
 const TILES = ["#2457d6", "#1e6b3e", "#6b4fd8", "#b45309", "#0e7490", "#be185d"];
@@ -29,6 +29,7 @@ export function Folders({ current, name }: { current: string; name: string }) {
   const root = useRef<HTMLSpanElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const many = folders.length > 1;
+  const counts = useChangedCounts(folders, many);
 
   const close = (refocus: boolean) => {
     setOpen(false);
@@ -137,6 +138,16 @@ export function Folders({ current, name }: { current: string; name: string }) {
                 <span class="folder-title">{f.name}</span>
                 <span class="folder-path">{f.path}</span>
               </span>
+              {(counts.get(f.id) ?? 0) > 0 && (
+                <span
+                  class="folder-count"
+                  data-testid="folder-count"
+                  role="img"
+                  aria-label={`${counts.get(f.id)} changed since you last read`}
+                >
+                  {counts.get(f.id)}
+                </span>
+              )}
               {f.id === current && (
                 <span class="folder-tick" aria-hidden="true">
                   ✓

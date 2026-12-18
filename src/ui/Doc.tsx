@@ -1,6 +1,9 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { ageLabel } from "./age.js";
 import { apiUrl } from "./api.js";
+import { type BlockDiff, blocksOf, countDiff, diffBlocks } from "./block-diff.js";
+import { ChangedBar } from "./ChangedBar.js";
+import { changedStore } from "./changed-store.js";
 import { type Linked, LinkedFrom } from "./LinkedFrom.js";
 import { onChange } from "./live.js";
 import { NoteForAgent } from "./NoteForAgent.js";
@@ -8,6 +11,7 @@ import { nearbyDocs } from "./nearby.js";
 import type { OutlineEntry } from "./Outline.js";
 import { enhance } from "./rich.js";
 import { navigate, toHref } from "./router.js";
+import { applyTints, blockIndexes, changeTargets, clearTints } from "./tints.js";
 
 /** What the document says about itself (`/api/doc`), shown above the title and counted in the outline. */
 interface Meta {
@@ -64,8 +68,17 @@ function onNearbyClick(e: MouseEvent, path: string): void {
   navigate(path);
 }
 
+/** What is compared against: the version last read, kept in memory until "Mark as read". */
+interface Baseline {
+  rootId: string;
+  path: string;
+  blocks: string[];
+  at: number;
+}
+
 export function Doc({
   folder,
+  rootId,
   path,
   hash = "",
   paths = [],
@@ -75,6 +88,8 @@ export function Doc({
 }: {
   /** The folder id the document belongs to; notes for the agent are kept per folder id. */
   folder: string;
+  /** The folder's root id (`/api/<folder>/tree`); the reading history is kept under it. */
+  rootId?: string;
   path: string;
   hash?: string;
   /** Tree order of the served folder; the deleted-document state lists the nearest of them. */
@@ -103,6 +118,13 @@ export function Doc({
   wanted.current = path;
   const folderRef = useRef(folder);
   folderRef.current = folder;
+
+  // Changed since last read (AD-29, AD-35): the opened version, the baseline and the diff of the two.
+  const [opened, setOpened] = useState<{ path: string; mtime: number; html: string } | null>(null);
+  const [change, setChange] = useState<{ diff: BlockDiff; since: number } | null>(null);
+  const baseline = useRef<Baseline | null>(null);
+  const blockIdx = useRef<number[]>([]);
+  const cursor = useRef(-1);
 
   function fetchLinked(docPath: string): void {
     const seq = ++linkedSeq.current;
@@ -144,6 +166,7 @@ export function Doc({
           setState({ kind: "doc", html: body.html });
         }
         outline.current?.(body.outline ?? []);
+        setOpened({ path: body.path, mtime: body.mtime, html: body.html });
         setMeta({
           path: body.path,
           title: body.title,
@@ -187,8 +210,64 @@ export function Doc({
     setMeta(null);
     shown.current = null;
     keepScroll.current = null;
+    baseline.current = null;
+    setOpened(null);
+    setChange(null);
     load(false);
   }, [folder, path]);
+
+  // The document is opened: compare it with the version this browser last read, then store it as read
+  // (so the tree mark clears). A reload of the open doc is compared with the same baseline.
+  useEffect(() => {
+    if (!opened || !rootId) return;
+    let alive = true;
+    const blocks = blocksOf(opened.html);
+    void (async () => {
+      let base = baseline.current;
+      if (!base || base.rootId !== rootId || base.path !== opened.path) {
+        const rec = await changedStore().read(rootId, opened.path);
+        if (!alive) return;
+        base = rec ? { rootId, path: opened.path, blocks: rec.blocks, at: rec.at } : null;
+      }
+      const now = Date.now();
+      if (!base) {
+        baseline.current = { rootId, path: opened.path, blocks, at: now };
+        setChange(null);
+        await changedStore().write(rootId, opened.path, { mtime: opened.mtime, at: now, blocks });
+        return;
+      } else {
+        baseline.current = base;
+        const diff = diffBlocks(base.blocks, blocks);
+        const c = countDiff(diff);
+        setChange(c.added + c.changed + c.removed > 0 ? { diff, since: base.at } : null);
+      }
+      // The tree dot clears now; the text record stays until "Mark as read".
+      await changedStore().opened(rootId, opened.path, opened.mtime);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [opened, rootId]);
+
+  function markRead(): void {
+    const b = baseline.current;
+    if (b && opened) {
+      const blocks = blocksOf(opened.html);
+      const at = Date.now();
+      baseline.current = { ...b, blocks, at };
+      void changedStore().write(b.rootId, opened.path, { mtime: opened.mtime, at, blocks });
+    }
+    setChange(null);
+  }
+
+  function nextChange(): void {
+    const el = ref.current;
+    if (!el) return;
+    const targets = changeTargets(el);
+    if (!targets.length) return;
+    cursor.current = (cursor.current + 1) % targets.length;
+    targets[cursor.current]?.scrollIntoView({ block: "center" });
+  }
 
   // A change in the folder: reload the open document when it is named (or after a reconnect, or while
   // the document is gone or missing so a restored file returns), otherwise only refresh Linked from.
@@ -220,6 +299,18 @@ export function Doc({
   useLayoutEffect(() => {
     if (html !== null && keepScroll.current !== null) window.scrollTo(0, keepScroll.current);
   }, [html]);
+  // The indexes of the blocks are read before `enhance` swaps elements.
+  useLayoutEffect(() => {
+    if (html !== null && ref.current) blockIdx.current = blockIndexes(ref.current);
+  }, [html]);
+  const diff = change?.diff ?? null;
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || html === null) return;
+    cursor.current = -1;
+    if (diff) applyTints(el, blockIdx.current, diff);
+    else clearTints(el);
+  }, [html, diff]);
   useEffect(() => {
     if (html === null || !ref.current) return;
     const y = keepScroll.current;
@@ -276,6 +367,15 @@ export function Doc({
           <span class="doc-meta-age">updated {ageLabel(meta.mtime, now)}</span>
           <span class="doc-meta-words">{meta.words.toLocaleString("en-US")} words</span>
         </div>
+      )}
+      {change && (
+        <ChangedBar
+          counts={countDiff(change.diff)}
+          since={change.since}
+          now={now}
+          onNext={nextChange}
+          onRead={markRead}
+        />
       )}
       <article ref={ref} data-testid="doc" dangerouslySetInnerHTML={{ __html: state.html }} />
       {linked && <LinkedFrom data={linked} />}

@@ -5,11 +5,13 @@ import { ancestors, buildTree, type TreeNode, visibleItems } from "./tree-model.
 interface Props {
   name: string;
   paths: string[];
+  /** Docs changed since this browser last opened them. */
+  changed?: Set<string>;
   current: string;
   onOpen: (path: string) => void;
 }
 
-export function Tree({ name, paths, current, onOpen }: Props) {
+export function Tree({ name, paths, changed, current, onOpen }: Props) {
   const root = useMemo(() => buildTree(paths), [paths]);
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set(ancestors(current)));
   const [focus, setFocus] = useState("");
@@ -164,8 +166,15 @@ export function Tree({ name, paths, current, onOpen }: Props) {
             <path d="M14 3v5h5" />
           </svg>
           {n.name}
-          {/* Slot for the changed dot (changed-since-read): empty until that change. */}
-          <span class="changed-slot" aria-hidden="true" />
+          {changed?.has(n.path) ? (
+            <span
+              class="changed-slot changed-dot"
+              role="img"
+              aria-label="changed since you last read it"
+            />
+          ) : (
+            <span class="changed-slot" aria-hidden="true" />
+          )}
         </a>
       </li>
     );

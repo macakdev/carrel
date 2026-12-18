@@ -1,5 +1,7 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import { apiUrl } from "./api.js";
+import { changedPaths } from "./changed.js";
+import { changedStore, type Meta } from "./changed-store.js";
 import { Doc, type DocMeta } from "./Doc.js";
 import { Folders } from "./Folders.js";
 import { onChange, useLiveStatus } from "./live.js";
@@ -16,7 +18,9 @@ type Panel = "files" | "outline" | null;
 
 interface TreeData {
   name: string;
+  rootId?: string;
   paths: string[];
+  mtimes?: number[];
 }
 
 export function Shell() {
@@ -28,6 +32,7 @@ export function Shell() {
   const [meta, setMeta] = useState<DocMeta | null>(null);
   const [tree, setTree] = useState<TreeData | null>(null);
   const [open, setOpen] = useState<Panel>(null);
+  const [seen, setSeen] = useState<Map<string, Meta>>(new Map());
   const [theme, setThemeState] = useState(getTheme);
   useEffect(() => onTheme(setThemeState), []);
 
@@ -45,7 +50,16 @@ export function Shell() {
     const load = (keep: boolean) =>
       fetch(apiUrl("tree", folder))
         .then((r) => r.json() as Promise<TreeData>)
-        .then(setTree)
+        .then((t) =>
+          // The same list of files keeps its array, so the tree is not rebuilt for a new time.
+          setTree((old) =>
+            old &&
+            old.paths.length === t.paths.length &&
+            old.paths.every((p, i) => p === t.paths[i])
+              ? { ...t, paths: old.paths }
+              : t,
+          ),
+        )
         .catch(() => {
           if (!keep) setTree({ name: "", paths: [] });
         });
@@ -53,11 +67,37 @@ export function Shell() {
     setOutline([]);
     setMeta(null);
     void load(false);
-    // The set of files changed (or the page was away): the tree follows without a reload.
+    // The set of files changed, a file was edited (its time moves the changed mark) or the page was
+    // away: the tree follows without a reload.
     return onChange((c) => {
-      if (c.tree && (c.folder === undefined || c.folder === folder)) void load(true);
+      if (
+        (c.tree || c.all || c.paths.length > 0) &&
+        (c.folder === undefined || c.folder === folder)
+      )
+        void load(true);
     });
   }, [folder]);
+
+  // What this browser read in this folder; reloaded when a doc is opened (the mark clears).
+  const rootId = tree?.rootId;
+  useEffect(() => {
+    if (!rootId) return;
+    let alive = true;
+    const load = () =>
+      void changedStore()
+        .seen(rootId)
+        .then((m) => alive && setSeen(m));
+    load();
+    const off = changedStore().subscribe(load);
+    return () => {
+      alive = false;
+      off();
+    };
+  }, [rootId]);
+  const changed = useMemo(
+    () => (tree ? changedPaths(tree.paths, tree.mtimes ?? [], seen) : new Set<string>()),
+    [tree, seen],
+  );
 
   // Widening the window returns the panels to their zones: no overlay survives.
   useEffect(() => {
@@ -212,13 +252,20 @@ export function Shell() {
         </div>
       )}
       {tree ? (
-        <Tree name={tree.name} paths={tree.paths} current={current} onOpen={navigate} />
+        <Tree
+          name={tree.name}
+          paths={tree.paths}
+          changed={changed}
+          current={current}
+          onOpen={navigate}
+        />
       ) : (
         <nav aria-label="Files" />
       )}
       <main>
         <Doc
           folder={folder}
+          rootId={rootId}
           path={path}
           hash={hash}
           paths={tree?.paths}

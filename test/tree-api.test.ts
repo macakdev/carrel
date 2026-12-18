@@ -39,6 +39,22 @@ test("a folder without Markdown answers an empty list", async () => {
   expect((await tree(root)).body.paths).toEqual([]);
 });
 
+test("Root id and times", async () => {
+  const root = folder(["a.md", "b/c.md"]);
+  const { body } = await tree(root);
+  const b = body as unknown as { rootId: string; paths: string[]; mtimes: number[] };
+  expect(b.rootId).toMatch(/^[0-9a-f]{16}$/);
+  expect(b.mtimes).toHaveLength(b.paths.length);
+  expect(b.mtimes.every((m) => m > 0)).toBe(true);
+  expect((await tree(root)).body).toMatchObject({ rootId: b.rootId });
+});
+
+test("Two folders, two root ids", async () => {
+  const one = ((await tree(folder(["a.md"]))).body as unknown as { rootId: string }).rootId;
+  const two = ((await tree(folder(["a.md"]))).body as unknown as { rootId: string }).rootId;
+  expect(one).not.toBe(two);
+});
+
 test("the folder is not changed", async () => {
   const root = folder(["a.md"]);
   await tree(root);

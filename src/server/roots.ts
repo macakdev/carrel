@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, resolve, sep } from "node:path";
@@ -35,6 +36,11 @@ export interface Roots {
   /** Called when a root is added. */
   onChange(listener: () => void): () => void;
   close(): Promise<void>;
+}
+
+/** The id the browser keys its reading history by: the real path, hashed (AD-29). */
+export function rootIdOf(realPath: string): string {
+  return createHash("sha256").update(realPath).digest("hex").slice(0, 16);
 }
 
 const RESERVED = new Set(["api", "assets"]);

@@ -39,6 +39,17 @@
   --chip-bg: #f4f4f1;
   --chip-status-bg: #eef8f1;
   --chip-status-fg: #1e6b3e;
+  --cs-added-bg: #f3f6fe;
+  --cs-added-fg: #1a43a8;
+  --cs-changed-bg: #fff8ec;
+  --cs-changed-fg: #8a4b00;
+  --cs-removed-bg: #f6f6f3;
+  --cs-removed-fg: #5e6066;
+  --cs-bar-bg: #fffaf2;
+  --cs-bar-border: #f1d9b5;
+  --cs-chip-added-bg: #eaf0fd;
+  --cs-chip-changed-bg: #fff1dc;
+  --cs-chip-removed-bg: #eeeeea;
 }
 
 :root[data-theme="dark"] {
@@ -82,6 +93,170 @@
   --chip-bg: #24262b;
   --chip-status-bg: #1a2a20;
   --chip-status-fg: #7fd3a0;
+  --cs-added-bg: #1a2236;
+  --cs-added-fg: #8ab0ff;
+  --cs-changed-bg: #2a2214;
+  --cs-changed-fg: #f0b866;
+  --cs-removed-bg: #1f2024;
+  --cs-removed-fg: #9a9da4;
+  --cs-bar-bg: #231e14;
+  --cs-bar-border: #4a3a1c;
+  --cs-chip-added-bg: #1f2a45;
+  --cs-chip-changed-bg: #3a2c12;
+  --cs-chip-removed-bg: #2a2c31;
+}
+
+/* Changed since last read (AD-35): summary bar and tinted blocks. */
+.changed-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  box-sizing: border-box;
+  max-width: max(748px, 84%);
+  margin: 0.75rem auto 0;
+  padding: 0.6rem 0.75rem 0.6rem 0.9rem;
+  border: 1px solid var(--cs-bar-border);
+  border-radius: 10px;
+  background: var(--cs-bar-bg);
+  color: var(--text);
+  font-size: 0.84rem;
+}
+
+.changed-age {
+  color: var(--muted);
+}
+
+.changed-bar .chip {
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.chip-added {
+  background: var(--cs-chip-added-bg);
+  color: var(--cs-added-fg);
+}
+
+.chip-changed {
+  background: var(--cs-chip-changed-bg);
+  color: var(--cs-changed-fg);
+}
+
+.chip-removed {
+  background: var(--cs-chip-removed-bg);
+  color: var(--text);
+}
+
+.changed-actions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.changed-actions button {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 0.8rem;
+  cursor: pointer;
+}
+
+.changed-actions .changed-read {
+  border-color: transparent;
+  background: transparent;
+  color: var(--muted);
+}
+
+.changed-actions button:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 2px;
+}
+
+article [data-change="added"],
+article [data-change="changed"] {
+  position: relative;
+  margin-left: -1rem;
+  margin-right: -1rem;
+  padding: 0.5rem 1rem;
+  border-radius: 8px;
+}
+
+article [data-change="added"] {
+  background: var(--cs-added-bg);
+}
+
+article [data-change="changed"],
+article details.cs-before {
+  background: var(--cs-changed-bg);
+}
+
+article [data-change="added"]::before,
+article [data-change="changed"]::before,
+article .cs-label {
+  display: block;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+article [data-change="added"]::before {
+  content: "Added";
+  color: var(--cs-added-fg);
+}
+
+article [data-change="changed"]::before {
+  content: "Changed";
+  color: var(--cs-changed-fg);
+}
+
+article [data-change="changed"]:has(+ details.cs-before) {
+  margin-bottom: 0;
+  border-radius: 8px 8px 0 0;
+}
+
+article details.cs-before {
+  margin: 0 -1rem 1em;
+  padding: 0 1rem 0.5rem;
+  border-radius: 0 0 8px 8px;
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+article details.cs-before summary {
+  cursor: pointer;
+}
+
+article details.cs-before p {
+  margin: 0.25rem 0 0;
+  text-decoration: line-through;
+}
+
+article .cs-removed {
+  display: flex;
+  align-items: baseline;
+  gap: 0.6rem;
+  margin: 0.5rem -1rem;
+  padding: 0.35rem 1rem;
+  border-radius: 8px;
+  background: var(--cs-removed-bg);
+  color: var(--cs-removed-fg);
+  font-size: 0.875rem;
+}
+
+article .cs-removed .cs-label {
+  display: inline;
+  color: var(--text);
+}
+
+article .cs-removed .cs-text {
+  text-decoration: line-through;
 }
 
 body {
@@ -631,8 +806,20 @@ figure.diagram svg {
   }
 
   .code-copy,
-  .heading-copy {
+  .heading-copy,
+  .changed-bar,
+  .cs-extra {
     display: none;
+  }
+
+  article [data-change] {
+    background: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  article [data-change]::before {
+    content: none;
   }
 
   .code-block,
