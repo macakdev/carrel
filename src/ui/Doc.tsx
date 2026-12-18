@@ -1,10 +1,28 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { ageLabel } from "./age.js";
 import { type Linked, LinkedFrom } from "./LinkedFrom.js";
 import { onChange } from "./live.js";
 import { nearbyDocs } from "./nearby.js";
 import type { OutlineEntry } from "./Outline.js";
 import { enhance } from "./rich.js";
 import { navigate, toHref } from "./router.js";
+
+/** What the document says about itself (`/api/doc`), shown above the title and counted in the outline. */
+interface Meta {
+  path: string;
+  title: string;
+  mtime: number;
+  words: number;
+  linksOut: number;
+}
+
+/** What `Doc` reports to the shell: the title for the tab and the link counts for the outline. */
+export interface DocMeta {
+  title: string;
+  linksOut: number;
+  /** Null until the link index has answered. */
+  linkedFrom: number | null;
+}
 
 type State =
   | { kind: "loading" }
@@ -48,6 +66,7 @@ export function Doc({
   paths = [],
   onResolved,
   onOutline,
+  onMeta,
 }: {
   path: string;
   hash?: string;
@@ -55,6 +74,7 @@ export function Doc({
   paths?: string[];
   onResolved?: (path: string) => void;
   onOutline?: (outline: OutlineEntry[]) => void;
+  onMeta?: (meta: DocMeta | null) => void;
 }) {
   const [state, setState] = useState<State>({ kind: "loading" });
   const latest = useRef(0);
@@ -63,7 +83,11 @@ export function Doc({
   resolved.current = onResolved;
   const outline = useRef(onOutline);
   outline.current = onOutline;
+  const onMetaRef = useRef(onMeta);
+  onMetaRef.current = onMeta;
   const ref = useRef<HTMLElement>(null);
+  const [meta, setMeta] = useState<Meta | null>(null);
+  const [now, setNow] = useState(Date.now);
   const [linked, setLinked] = useState<Linked | null>(null);
   // The document on screen, for reloads: its path, its HTML and the scroll position to give back.
   const shown = useRef<{ path: string; html: string } | null>(null);
@@ -94,12 +118,13 @@ export function Doc({
         if (!res.ok) {
           if (reload && res.status !== 404) return;
           outline.current?.([]);
+          setMeta(null);
           const was = shown.current?.path;
           shown.current = null;
           if (reload && was) return setState({ kind: "gone", path: was });
           return setState(want ? { kind: "missing", path: want } : { kind: "empty" });
         }
-        const body = (await res.json()) as { path: string; html: string; outline?: OutlineEntry[] };
+        const body = (await res.json()) as Meta & { html: string; outline?: OutlineEntry[] };
         if (id !== latest.current) return;
         const prev = shown.current;
         const same = reload && prev?.path === body.path;
@@ -109,18 +134,47 @@ export function Doc({
           setState({ kind: "doc", html: body.html });
         }
         outline.current?.(body.outline ?? []);
+        setMeta({
+          path: body.path,
+          title: body.title,
+          mtime: body.mtime,
+          words: body.words,
+          linksOut: body.linksOut,
+        });
+        setNow(Date.now());
         if (!want && !reload) resolved.current?.(body.path);
         fetchLinked(body.path);
       })
       .catch(() => {
         if (id !== latest.current || reload) return;
         outline.current?.([]);
+        setMeta(null);
         setState(want ? { kind: "missing", path: want } : { kind: "empty" });
       });
   }
 
+  // The age text is re-rendered each minute.
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 60_000);
+    return () => clearInterval(t);
+  }, []);
+
+  const isDocNow = state.kind === "doc";
+  useEffect(() => {
+    onMetaRef.current?.(
+      isDocNow && meta
+        ? {
+            title: meta.title,
+            linksOut: meta.linksOut,
+            linkedFrom: linked ? linked.linkedFromTotal : null,
+          }
+        : null,
+    );
+  }, [isDocNow, meta, linked]);
+
   useEffect(() => {
     setLinked(null);
+    setMeta(null);
     shown.current = null;
     keepScroll.current = null;
     load(false);
@@ -205,6 +259,13 @@ export function Doc({
   // The server sanitizes the rendered HTML with sanitize-html (AD-03, AD-04), so the string is safe to insert.
   return (
     <>
+      {meta && (
+        <div class="doc-meta" data-testid="doc-meta">
+          <span class="doc-meta-path">{meta.path.split("/").join(" / ")}</span>
+          <span class="doc-meta-age">updated {ageLabel(meta.mtime, now)}</span>
+          <span class="doc-meta-words">{meta.words.toLocaleString("en-US")} words</span>
+        </div>
+      )}
       <article ref={ref} data-testid="doc" dangerouslySetInnerHTML={{ __html: state.html }} />
       {linked && <LinkedFrom data={linked} />}
     </>

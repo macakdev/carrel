@@ -25,7 +25,12 @@ function onClick(e: MouseEvent, path: string): void {
 export function LinkedFrom({ data }: { data: Linked }) {
   const { linkedFrom, linkedFromTotal } = data;
   return (
-    <section class="linked-from" aria-label="Linked from" data-testid="linked-from">
+    <section
+      class="linked-from"
+      id="linked-from"
+      aria-label="Linked from"
+      data-testid="linked-from"
+    >
       {linkedFrom.length === 0 ? (
         <p class="linked-from-empty">No other doc links here</p>
       ) : (

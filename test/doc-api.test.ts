@@ -140,3 +140,21 @@ test("IDs resolve across documents; documents without an ID need no index", asyn
   expect(p.html).toContain("Plain");
   expect(readdirSync(r, { recursive: true }).sort()).toEqual(before);
 });
+
+test("Meta fields: title, mtime, words, linksOut", async () => {
+  const r = folder({
+    "m.md": "# Meta doc\n\nfive words in this [one](a.md) [two](a.md#x) [3](b.md)\n",
+    "a.md": "a",
+    "b.md": "b",
+  });
+  const body = (await (await api(r, "?path=m.md&linked=0")).json()) as {
+    title: string;
+    mtime: number;
+    words: number;
+    linksOut: number;
+  };
+  expect(body.title).toBe("Meta doc");
+  expect(body.words).toBeGreaterThan(5);
+  expect(body.linksOut).toBe(2);
+  expect(Math.abs(Date.now() - body.mtime)).toBeLessThan(60_000);
+});

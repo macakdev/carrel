@@ -82,7 +82,16 @@ function List({
 }
 
 /** "On this page": the outline of the open document; nothing when it has no headings. */
-export function Outline({ entries, path }: { entries: OutlineEntry[]; path: string }) {
+export function Outline({
+  entries,
+  path,
+  counts,
+}: {
+  entries: OutlineEntry[];
+  path: string;
+  /** Link counts of the open document; `linkedFrom` is null until the link index has answered. */
+  counts?: { linkedFrom: number | null; linksOut: number } | null;
+}) {
   const tree = useMemo(() => nest(entries), [entries]);
   const [active, setActive] = useState("");
 
@@ -113,6 +122,21 @@ export function Outline({ entries, path }: { entries: OutlineEntry[]; path: stri
         On this page
       </span>
       <List nodes={tree} path={path} active={active} setActive={setActive} />
+      {counts && (
+        <div class="outline-counts" data-testid="outline-counts">
+          {counts.linkedFrom !== null && (
+            <button
+              type="button"
+              onClick={() => document.getElementById("linked-from")?.scrollIntoView()}
+            >
+              Linked from <b>{counts.linkedFrom}</b>
+            </button>
+          )}
+          <span>
+            Links out <b>{counts.linksOut}</b>
+          </span>
+        </div>
+      )}
     </div>
   );
 }

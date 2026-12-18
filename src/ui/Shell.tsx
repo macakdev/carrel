@@ -1,5 +1,5 @@
 import { useEffect, useState } from "preact/hooks";
-import { Doc } from "./Doc.js";
+import { Doc, type DocMeta } from "./Doc.js";
 import { onChange, useLiveStatus } from "./live.js";
 import { Outline, type OutlineEntry } from "./Outline.js";
 import { currentHash, currentPath, navigate, replace, subscribe } from "./router.js";
@@ -22,6 +22,7 @@ export function Shell() {
   const [hash, setHash] = useState(currentHash);
   const [resolved, setResolved] = useState("");
   const [outline, setOutline] = useState<OutlineEntry[]>([]);
+  const [meta, setMeta] = useState<DocMeta | null>(null);
   const [tree, setTree] = useState<TreeData | null>(null);
   const [open, setOpen] = useState<Panel>(null);
   const [theme, setThemeState] = useState(getTheme);
@@ -86,6 +87,16 @@ export function Shell() {
     zone?.querySelector<HTMLElement>('[tabindex="0"], a')?.focus();
   }, [open]);
 
+  // The tab title: "<doc title> · <folder>", the folder alone with no document open.
+  useEffect(() => {
+    const folder = tree?.name || "";
+    document.title = meta?.title
+      ? folder
+        ? `${meta.title} · ${folder}`
+        : meta.title
+      : folder || "carrel";
+  }, [meta?.title, tree?.name]);
+
   const current = path || resolved;
   const hasOutline = outline.length > 0;
   const toggle = (panel: Exclude<Panel, null>) => setOpen(open === panel ? null : panel);
@@ -121,7 +132,23 @@ export function Shell() {
           Files
         </button>
         <span class="brand">Carrel</span>
-        {tree?.name && <span class="folder">{tree.name}</span>}
+        {tree?.name && (
+          // Slot for the folder dropdown (several-folders): one folder, so the button is inert.
+          <button type="button" class="folder-button" disabled aria-label={`Folder: ${tree.name}`}>
+            <svg
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              aria-hidden="true"
+            >
+              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+            </svg>
+            <span class="folder-name">{tree.name}</span>
+          </button>
+        )}
         <button
           type="button"
           class="search-field"
@@ -204,6 +231,7 @@ export function Shell() {
           hash={hash}
           paths={tree?.paths}
           onOutline={setOutline}
+          onMeta={setMeta}
           onResolved={(p) => {
             replace(p);
             setResolved(p);
@@ -211,7 +239,7 @@ export function Shell() {
         />
       </main>
       <aside aria-label={hasOutline ? "On this page" : undefined}>
-        <Outline entries={outline} path={current} />
+        <Outline entries={outline} path={current} counts={meta} />
       </aside>
       {open && <div class="scrim" aria-hidden="true" onClick={() => setOpen(null)} />}
     </div>

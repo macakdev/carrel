@@ -1,8 +1,9 @@
-import { readFile } from "node:fs/promises";
+import { readFile, stat } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { Hono } from "hono";
 import { type Context, contextOf } from "../../core/backlinks.js";
 import { type DocIndex, parseDoc } from "../../core/doc-index.js";
+import { wordCount } from "../../core/doc-meta.js";
 import { firstDoc } from "../../core/first-doc.js";
 import { hasId } from "../../core/id-refs.js";
 import { idTargets } from "../../core/links.js";
@@ -64,7 +65,8 @@ export function docRoute(root: string, ids: IdIndex): Hono {
       }
       const src = await readFile(inside.real, "utf8");
       const ok = new Set<string>();
-      const targets = new Set(parseDoc(inside.rel, src).links.map((l) => l.target));
+      const info = parseDoc(inside.rel, src);
+      const targets = new Set(info.links.map((l) => l.target));
       await Promise.all(
         [...targets].map(async (t) => {
           if (isMarkdown(t) && (await resolveInside(base, t)).ok) ok.add(t);
@@ -76,6 +78,10 @@ export function docRoute(root: string, ids: IdIndex): Hono {
       return c.json({
         ...linked,
         path: inside.rel,
+        title: info.title,
+        mtime: (await stat(inside.real)).mtimeMs,
+        words: wordCount(src),
+        linksOut: targets.size,
         html: renderMarkdown(src, inside.rel, {
           exists: (p) => ok.has(p),
           ids: index ? (id) => idTargets(index, id) : undefined,

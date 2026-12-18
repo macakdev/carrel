@@ -109,9 +109,19 @@ export function Tree({ name, paths, current, onOpen }: Props) {
               setFocus(n.path);
             }}
           >
-            <span class="twisty" aria-hidden="true">
-              {open ? "\u25BE" : "\u25B8"}
-            </span>
+            <svg
+              class="row-icon"
+              width="15"
+              height="15"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+              aria-hidden="true"
+            >
+              <path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+              {open && <path d="M3 10h18" />}
+            </svg>
             {n.name}
           </span>
           {/* biome-ignore lint/a11y/useSemanticElements: role=group inside a treeitem is the ARIA tree pattern */}
@@ -140,7 +150,22 @@ export function Tree({ name, paths, current, onOpen }: Props) {
             onOpen(n.path);
           }}
         >
+          <svg
+            class="row-icon"
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            aria-hidden="true"
+          >
+            <path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z" />
+            <path d="M14 3v5h5" />
+          </svg>
           {n.name}
+          {/* Slot for the changed dot (changed-since-read): empty until that change. */}
+          <span class="changed-slot" aria-hidden="true" />
         </a>
       </li>
     );

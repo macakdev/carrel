@@ -119,17 +119,57 @@ type MermaidApi = typeof import("mermaid").default;
 let mermaidApi: Promise<MermaidApi> | null = null;
 let diagramSeq = 0;
 
-function systemDark(): boolean {
-  return getTheme() === "dark";
+/** The palette's CSS variables as resolved values; Mermaid does colour maths on them, so `var()` will not do. */
+function palette(): Record<string, string> {
+  const css = getComputedStyle(document.documentElement);
+  const get = (name: string, fallback: string) => css.getPropertyValue(name).trim() || fallback;
+  return {
+    text: get("--text", "#17181a"),
+    bg: get("--bg", "#ffffff"),
+    border: get("--border", "#ecece8"),
+    surface: get("--surface", "#f7f7f5"),
+    link: get("--link", "#2457d6"),
+    muted: get("--muted", "#5e6066"),
+  };
 }
 
 async function getMermaid(): Promise<MermaidApi> {
   mermaidApi ??= import("mermaid").then((m) => m.default);
   const mermaid = await mermaidApi;
+  const p = palette();
   mermaid.initialize({
     startOnLoad: false,
     securityLevel: "strict",
-    theme: systemDark() ? "dark" : "default",
+    theme: "base",
+    themeVariables: {
+      darkMode: getTheme() === "dark",
+      background: p.bg,
+      primaryColor: p.surface,
+      primaryTextColor: p.text,
+      primaryBorderColor: p.muted,
+      secondaryColor: p.surface,
+      tertiaryColor: p.bg,
+      lineColor: p.muted,
+      textColor: p.text,
+      mainBkg: p.surface,
+      nodeBorder: p.muted,
+      clusterBkg: p.bg,
+      clusterBorder: p.border,
+      edgeLabelBackground: p.bg,
+      titleColor: p.text,
+      noteBkgColor: p.surface,
+      noteTextColor: p.text,
+      noteBorderColor: p.border,
+      actorBkg: p.surface,
+      actorBorder: p.muted,
+      actorTextColor: p.text,
+      signalColor: p.muted,
+      signalTextColor: p.text,
+      labelBoxBkgColor: p.surface,
+      labelBoxBorderColor: p.link,
+      activationBkgColor: p.surface,
+      fontFamily: "inherit",
+    },
     fontFamily: "inherit",
   });
   return mermaid;

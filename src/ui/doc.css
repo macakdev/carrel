@@ -55,7 +55,7 @@ body {
 article {
   max-width: max(44em, 84%);
   margin: 0 auto;
-  padding: 2rem 1.25rem;
+  padding: 0.5rem 1.25rem 2rem;
   font:
     17px / 1.65 Inter,
     system-ui,
@@ -69,6 +69,30 @@ article h3,
 article h4 {
   line-height: 1.25;
   margin: 1.6em 0 0.5em;
+}
+
+article > h1:first-child {
+  margin-top: 0;
+}
+
+/* Path, age and size above the title; shares the article's column. */
+.doc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  /* The article's column: 44em of its 17px font. */
+  max-width: max(748px, 84%);
+  margin: 0 auto;
+  padding: 0 1.25rem;
+  font-size: 0.8125rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+
+.doc-meta-path {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  overflow-wrap: anywhere;
 }
 
 article h1 {
