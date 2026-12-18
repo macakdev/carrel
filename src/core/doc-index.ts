@@ -2,10 +2,12 @@ import { readFile } from "node:fs/promises";
 import { basename, join, posix } from "node:path";
 import MarkdownIt, { type Token } from "markdown-it";
 import { makeSlugger, splitFrontmatter } from "./anchors.js";
-import { findDefs, type IdTarget, scanInline } from "./id-refs.js";
+import { findDefs, type IdDef, type IdTarget, prefixOf, scanInline } from "./id-refs.js";
 
 const md = new MarkdownIt({ html: false });
 const MD_EXT = /\.(md|markdown)$/i;
+/** A prefix is known when the folder defines at least this many distinct IDs with it (AD-26). */
+export const PREFIX_MIN = 3;
 const SCHEME = /^[a-z][a-z0-9+.-]*:/i;
 
 export interface Heading {
@@ -23,8 +25,8 @@ export interface DocInfo {
   links: Link[];
   /** IDs this document references (R-013): text outside code and links, not its own definitions. */
   ids: string[];
-  /** IDs this document defines: a heading or list item that begins with the ID. */
-  defs: { id: string; anchor: string }[];
+  /** Candidate definitions: a heading, list item or table-row first cell that begins with the ID. */
+  defs: { id: string; anchor: string; kind: IdDef["kind"] }[];
 }
 export interface DocIndex {
   docs: Map<string, DocInfo>;
@@ -34,8 +36,12 @@ export interface DocIndex {
     /** ID -> documents that reference it. */
     ids: Map<string, Set<string>>;
   };
-  /** ID -> where it is defined, in the order of the paths given to `buildDocIndex`. */
+  /** ID -> where it is defined, in the order of the paths given to `buildDocIndex`. Known prefixes only (AD-26). */
   defs: Map<string, IdTarget[]>;
+  /** Prefix -> number of distinct IDs the folder defines with it; known at 3 or more. */
+  prefixes: Map<string, number>;
+  /** Document -> its effective definitions (after the prefix threshold and the row rule). */
+  docDefs: Map<string, { id: string; anchor: string }[]>;
   broken: number;
   /** Position of each document in the paths given to `buildDocIndex` (tree order). */
   order: Map<string, number>;
@@ -102,7 +108,7 @@ export function parseDoc(relPath: string, source: string): DocInfo {
     headings,
     links,
     ids: [...ids],
-    defs: defs.map((d) => ({ id: d.id, anchor: d.anchor })),
+    defs: defs.map((d) => ({ id: d.id, anchor: d.anchor, kind: d.kind })),
   };
 }
 
@@ -132,6 +138,9 @@ export function assembleIndex(docs: Map<string, DocInfo>, paths: string[]): DocI
   const incoming = new Map<string, Set<string>>();
   const ids = new Map<string, Set<string>>();
   const defs = new Map<string, IdTarget[]>();
+  const docDefs = new Map<string, { id: string; anchor: string }[]>();
+  const prefixes = new Map<string, Set<string>>();
+  const hasStrong = new Set<string>();
   let broken = 0;
   let unresolvedIds = 0;
   const add = (m: Map<string, Set<string>>, k: string, v: string) => {
@@ -139,11 +148,21 @@ export function assembleIndex(docs: Map<string, DocInfo>, paths: string[]): DocI
     m.set(k, s);
     s.add(v);
   };
+  for (const doc of docs.values())
+    for (const d of doc.defs) {
+      add(prefixes, prefixOf(d.id), d.id);
+      if (d.kind !== "row") hasStrong.add(d.id);
+    }
+  const known = (id: string) => (prefixes.get(prefixOf(id))?.size ?? 0) >= PREFIX_MIN;
   for (const p of paths) {
+    const mine: { id: string; anchor: string }[] = [];
+    docDefs.set(p, mine);
     for (const d of docs.get(p)?.defs ?? []) {
+      if (!known(d.id) || (d.kind === "row" && hasStrong.has(d.id))) continue;
       const list = defs.get(d.id) ?? [];
       defs.set(d.id, list);
       list.push({ path: p, anchor: d.anchor });
+      mine.push({ id: d.id, anchor: d.anchor });
     }
   }
   for (const doc of docs.values()) {
@@ -157,6 +176,7 @@ export function assembleIndex(docs: Map<string, DocInfo>, paths: string[]): DocI
       targets.add(l.target);
     }
     for (const id of doc.ids) {
+      if (!known(id)) continue;
       add(ids, id, doc.path);
       const where = defs.get(id);
       if (!where) unresolvedIds++;
@@ -166,5 +186,15 @@ export function assembleIndex(docs: Map<string, DocInfo>, paths: string[]): DocI
     for (const t of targets) add(incoming, t, doc.path);
   }
   const order = new Map(paths.map((p, i) => [p, i]));
-  return { docs, links: { outgoing, incoming, ids }, defs, broken, order, unresolvedIds };
+  const counts = new Map([...prefixes].map(([k, v]) => [k, v.size]));
+  return {
+    docs,
+    links: { outgoing, incoming, ids },
+    defs,
+    prefixes: counts,
+    docDefs,
+    broken,
+    order,
+    unresolvedIds,
+  };
 }

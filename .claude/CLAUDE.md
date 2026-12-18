@@ -18,6 +18,6 @@ Code blocks and Mermaid are enhanced in the browser by `src/ui/rich.ts` (Shiki `
 
 Link rewriting is server-side: `src/server/routes/doc.ts` checks link targets with the path jail and `src/core/render.ts` (`doc_links` rule) rewrites them to `/<path>#<anchor>` or an inert `span.broken-link`; the UI only intercepts clicks in `src/ui/Doc.tsx`.
 
-IDs (`R-`, `AD-`, `UC-`, `D-` plus digits) are found by `src/core/id-refs.ts`; `buildDocIndex` holds the definition index and the ID edges; the doc route builds it lazily through `src/server/id-index.ts` (5 s cache) and `renderMarkdown(..., { ids })` rewrites references in the `id_refs` rule. A heading or list item that begins with an ID defines it.
+IDs (`[A-Z]{1,5}-` plus 2 to 5 digits, of a prefix the folder defines 3 times: `DocIndex.prefixes`) are found by `src/core/id-refs.ts`; `buildDocIndex` holds the definition index and the ID edges; the doc route builds it lazily through `src/server/id-index.ts` (5 s cache) and `renderMarkdown(..., { ids })` rewrites references in the `id_refs` rule. A heading or list item that begins with an ID defines it; a table row's first cell does only when no heading or list item does (`IdDef.kind` `row`).
 
 Search: `extractSearchDoc` (`src/core/search-doc.ts`) feeds `createSearchIndex` (`src/server/search-index.ts`, MiniSearch, built in chunks in the background, patched per watcher batch); route `GET /api/search`; palette in `src/ui/Search.tsx`, opened with `openSearch()` from `src/ui/search-state.ts`.

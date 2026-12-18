@@ -57,6 +57,20 @@ test("IDs link to their definition, unknown ones are marked and ambiguous ones n
       "/old/requirements.md#r-001-superseded-requirement",
     );
 
+    // Table-only ID: the mention links to the row, the row's doc lists it in Linked from.
+    await expect(page.getByRole("link", { name: "IN-033", exact: true })).toHaveAttribute(
+      "href",
+      "/inbox.md#id-in-033",
+    );
+    // Non-IDs stay plain text.
+    await expect(page.locator("article")).toContainText("SHA-256");
+    await expect(page.locator("article a", { hasText: /SHA-256|CWE-78|UTF-8/ })).toHaveCount(0);
+    // AD-12 is defined only by a table row in decisions.md.
+    await expect(page.getByRole("link", { name: "AD-12", exact: true })).toHaveAttribute(
+      "href",
+      "/decisions.md#id-ad-12",
+    );
+
     // Code stays as it is.
     await expect(page.locator("article code", { hasText: "R-013" })).toHaveCount(1);
     await expect(page.locator("article code a")).toHaveCount(0);
@@ -87,6 +101,17 @@ test("IDs link to their definition, unknown ones are marked and ambiguous ones n
     expect(await page.evaluate(() => (window as unknown as { marker?: string }).marker)).toBe(
       "alive",
     );
+
+    // AD-03 is defined by a row and a heading: the mention links to the heading, not an ambiguous list.
+    await page.goto(`${url}/requirements.md`);
+    await expect(page.locator("span.id-ambiguous")).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "AD-03", exact: true })).toHaveAttribute(
+      "href",
+      "/decisions.md#ad-03-read-only-and-local-security",
+    );
+    await page.goto(`${url}/inbox.md`);
+    await expect(page.locator("tr#id-in-033")).toBeVisible();
+    await expect(page.getByTestId("linked-from")).toContainText("README.md");
   } finally {
     child.kill();
   }

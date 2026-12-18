@@ -1,5 +1,5 @@
-import { type DocIndex, resolveHref } from "./doc-index.js";
-import type { IdTarget } from "./id-refs.js";
+import { type DocIndex, PREFIX_MIN, resolveHref } from "./doc-index.js";
+import { type IdTarget, prefixOf } from "./id-refs.js";
 
 export type LinkResult =
   { kind: "external" } | { kind: "internal"; target: string; anchor: string } | { kind: "outside" };
@@ -17,7 +17,11 @@ export function resolveLink(docPath: string, href: string): LinkResult {
   return { kind: "internal", target: r.target, anchor: r.anchor };
 }
 
-/** Where an ID is defined (several entries: ambiguous; none: unresolved), in tree order. */
-export function idTargets(index: Pick<DocIndex, "defs">, id: string): IdTarget[] {
+/** Where an ID is defined (several entries: ambiguous; none: unresolved), in tree order; null for an unknown prefix. */
+export function idTargets(
+  index: Pick<DocIndex, "defs" | "prefixes">,
+  id: string,
+): IdTarget[] | null {
+  if ((index.prefixes.get(prefixOf(id)) ?? 0) < PREFIX_MIN) return null;
   return index.defs.get(id) ?? [];
 }

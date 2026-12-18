@@ -34,3 +34,18 @@ The owner's docs link by ID, not by link. Serves R-013.
 
 - UC-01 Open a document from the tree
 - D-04 Use MiniSearch for search
+- UC-02 Search the folder
+- UC-03 Follow a link
+- D-05 Use Shiki for code
+- D-06 Use Mermaid for diagrams
+
+## Decisions table
+
+| ID    | Decision            | Status   |
+| ----- | ------------------- | -------- |
+| AD-03 | Read-only and local | accepted |
+| AD-12 | Table-only decision | accepted |
+
+### AD-03 Read-only and local security
+
+Defined by the table row above and by this heading; the heading wins.

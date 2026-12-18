@@ -27,12 +27,17 @@ function expectClean(html: string): void {
 }
 
 describe("render", () => {
-  test("the corpus is not empty", () => expect(files.length).toBeGreaterThanOrEqual(6));
+  test("the corpus is not empty", () => expect(files.length).toBeGreaterThanOrEqual(7));
   for (const f of files) {
     test(`${f} is sanitised`, () => {
       expectClean(renderMarkdown(readFileSync(join(CORPUS, f), "utf8"), f));
     });
   }
+  test("tr keeps an id but loses event handlers and styles", () => {
+    const html = renderMarkdown(readFileSync(join(CORPUS, "tr-id.md"), "utf8"), "tr-id.md");
+    expect(html).toContain('<tr id="raw">');
+    expect(html).not.toMatch(/onclick|style=/i);
+  });
   test("a safe link survives", () => {
     const html = renderMarkdown(readFileSync(join(CORPUS, "js-links.md"), "utf8"), "js-links.md");
     expect(html).toContain('href="https://example.com"');

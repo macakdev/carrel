@@ -25,7 +25,10 @@ const root = folder({
   "sub/a2.md": "# Doc A2\n\nDetails in [the B doc](../b.md#top).\n",
   "b.md": "# B\n\nBody. Links to itself [here](b.md) and to a [ghost](ghost.md).\n",
   "lonely.md": "# Lonely\n",
-  "req.md": "# Req\n\n### R-007 Linked from\n",
+  "req.md": "# Req\n\n### R-007 Linked from\n\n### R-008 Two\n\n### R-009 Three\n",
+  "inbox.md":
+    "# Inbox\n\n| ID | Request |\n| --- | --- |\n| IN-031 | a |\n| IN-032 | b |\n| IN-033 | c |\n",
+  "plan2.md": "# Plan 2\n\nSee IN-033.\n",
   "plan.md": "# Plan\n\nNeeded for R-007.\n",
 });
 
@@ -54,6 +57,13 @@ test("an ID reference counts as a backlink", async () => {
   const list = body.linkedFrom as Entry[];
   expect(list.map((e) => e.path)).toEqual(["plan.md"]);
   expect(list[0]?.context).toEqual({ before: "Needed for ", text: "R-007", after: "." });
+});
+
+test("a table-defined ID lists its mentions in Linked from", async () => {
+  const { body } = await get(root, "path=inbox.md");
+  const list = body.linkedFrom as Entry[];
+  expect(list.map((e) => e.path)).toEqual(["plan2.md"]);
+  expect(list[0]?.context).toEqual({ before: "See ", text: "IN-033", after: "." });
 });
 
 test("no backlink gives an empty list; self links and broken links give no entry", async () => {

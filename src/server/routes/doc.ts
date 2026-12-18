@@ -28,7 +28,7 @@ async function linkedFrom(
 ): Promise<{ linkedFrom: LinkedEntry[]; linkedFromTotal: number }> {
   const from = [...(index.links.incoming.get(rel) ?? [])].filter((p) => p !== rel);
   from.sort((a, b) => (index.order.get(a) ?? 0) - (index.order.get(b) ?? 0));
-  const targetIds = new Set((index.docs.get(rel)?.defs ?? []).map((d) => d.id));
+  const targetIds = new Set((index.docDefs.get(rel) ?? []).map((d) => d.id));
   const entries = await Promise.all(
     from.slice(0, LINKED_MAX).map(async (p): Promise<LinkedEntry> => {
       const src = await readFile(join(base, p), "utf8").catch(() => "");

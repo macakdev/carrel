@@ -40,10 +40,12 @@ test("a task-list item and a repeated list item define with distinct anchors", (
 });
 
 test("heading anchors keep counting for headings that define nothing", () => {
-  expect(defsOf("# Intro\n\n# Intro\n\n# R-1 Intro\n")).toEqual([["R-1", "r-1-intro", "heading"]]);
-  expect(defsOf("# Intro\n\n# R-2\n\n# R-2\n")).toEqual([
-    ["R-2", "r-2", "heading"],
-    ["R-2", "r-2-1", "heading"],
+  expect(defsOf("# Intro\n\n# Intro\n\n# R-10 Intro\n")).toEqual([
+    ["R-10", "r-10-intro", "heading"],
+  ]);
+  expect(defsOf("# Intro\n\n# R-20\n\n# R-20\n")).toEqual([
+    ["R-20", "r-20", "heading"],
+    ["R-20", "r-20-1", "heading"],
   ]);
 });
 
@@ -57,7 +59,7 @@ test("references: code, fences, link text, lookalikes and the definition itself 
     "",
     "Text R-013, AD-11 and (UC-02).",
     "",
-    "`R-014` and PAD-15 and R- and see-R-5 and R-16x and D-7_",
+    "`R-014` and PADDING-15 and R- and see-R-50 and R-16x and D-7_ and R-1",
     "",
     "```",
     "AD-99",
@@ -72,8 +74,11 @@ test("references: code, fences, link text, lookalikes and the definition itself 
 
 test("hasId is a cheap pre-check", () => {
   expect(hasId("nothing here")).toBe(false);
-  expect(hasId("see AD-3")).toBe(true);
-  expect(hasId("PAD-3")).toBe(false);
+  expect(hasId("see AD-30")).toBe(true);
+  expect(hasId("see CWE-78 or SHA-256")).toBe(true);
+  expect(hasId("AD-3")).toBe(false);
+  expect(hasId("AD-123456")).toBe(false);
+  expect(hasId("PADDING-30")).toBe(false);
 });
 
 test("parseDoc reports defs and references and ignores frontmatter", () => {
@@ -81,7 +86,34 @@ test("parseDoc reports defs and references and ignores frontmatter", () => {
     "a.md",
     "---\ntitle: x\n---\n# Doc\n\n## AD-11 Minimal\n\nSee R-013 and AD-11.\n",
   );
-  expect(info.defs).toEqual([{ id: "AD-11", anchor: "ad-11-minimal" }]);
+  expect(info.defs).toEqual([{ id: "AD-11", anchor: "ad-11-minimal", kind: "heading" }]);
   expect(info.ids.sort()).toEqual(["AD-11", "R-013"]);
   expect(info.headings.map((h) => h.text)).toEqual(["Doc", "AD-11 Minimal"]);
+});
+
+test("a table body row whose first cell begins with an ID defines it; the header does not", () => {
+  const src =
+    "| ID | Name |\n| --- | --- |\n| IN-033 | Third |\n| x | IN-034 |\n| **AD-03** | y |\n";
+  expect(defsOf(src)).toEqual([
+    ["IN-033", "id-in-033", "row"],
+    ["AD-03", "id-ad-03", "row"],
+  ]);
+  expect(defsOf("| IN-031 | a |\n| --- | --- |\n| b | c |\n")).toEqual([]);
+});
+
+test("a row and a list item of the same ID keep distinct anchors", () => {
+  expect(defsOf("- AD-03 one\n\n| a |\n| - |\n| AD-03 |\n")).toEqual([
+    ["AD-03", "id-ad-03", "item"],
+    ["AD-03", "id-ad-03-1", "row"],
+  ]);
+});
+
+test("IDs of any 1-5 letter prefix with 2-5 digits are IDs", () => {
+  expect(refsOf("See IN-033, FR-20, CWE-78 and ABCDE-12345.")).toEqual([
+    "IN-033",
+    "FR-20",
+    "CWE-78",
+    "ABCDE-12345",
+  ]);
+  expect(refsOf("See R-1, AD-123456, ABCDEF-12 and a-12.")).toEqual([]);
 });

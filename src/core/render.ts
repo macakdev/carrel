@@ -30,6 +30,7 @@ const SANITIZE: sanitizeHtml.IOptions = {
     h5: ["id"],
     h6: ["id"],
     li: ["id"],
+    tr: ["id"],
     input: ["type", "checked", "disabled"],
     details: ["class"],
     code: ["class"],
@@ -89,7 +90,7 @@ md.core.ruler.after("inline", "task_lists", (state) => {
 type RenderEnv = {
   docPath?: string;
   exists?: (path: string) => boolean;
-  ids?: (id: string) => IdTarget[];
+  ids?: (id: string) => IdTarget[] | null;
 };
 
 function encodePath(path: string): string {
@@ -150,7 +151,13 @@ md.core.ruler.after("inline", "id_refs", (state) => {
   const tokens = state.tokens;
   const defs = findDefs(tokens, makeSlugger());
   const defInlines = new Set(defs.map((d) => d.inline));
-  for (const d of defs) if (d.kind === "item") (tokens[d.index] as Token).attrSet("id", d.anchor);
+  const docPath = (state.env as RenderEnv).docPath;
+  for (const d of defs) {
+    if (d.kind === "heading") continue;
+    const where = resolve(d.id);
+    if (where?.some((t) => t.path === docPath && t.anchor === d.anchor))
+      (tokens[d.index] as Token).attrSet("id", d.anchor);
+  }
   for (let i = 0; i < tokens.length; i++) {
     const block = tokens[i] as Token;
     if (block.type !== "inline" || !block.children || tokens[i - 1]?.type === "heading_open")
@@ -174,8 +181,13 @@ md.core.ruler.after("inline", "id_refs", (state) => {
       for (const h of mine) {
         text(child.content.slice(at, h.start));
         const m = new state.Token("html_inline", "", 0);
-        m.content = idMarkup(h.id, resolve(h.id));
-        out.push(m);
+        const targets = resolve(h.id);
+        if (targets === null) {
+          text(child.content.slice(h.start, h.end));
+        } else {
+          m.content = idMarkup(h.id, targets);
+          out.push(m);
+        }
         at = h.end;
       }
       text(child.content.slice(at));
@@ -240,7 +252,7 @@ function rewriteImage(src: string, docPath: string): string | null {
 export function renderMarkdown(
   src: string,
   docPath = "doc.md",
-  opts: { exists?: (path: string) => boolean; ids?: (id: string) => IdTarget[] } = {},
+  opts: { exists?: (path: string) => boolean; ids?: (id: string) => IdTarget[] | null } = {},
 ): string {
   const { front, body } = splitFrontmatter(src);
   const env: RenderEnv = { docPath, exists: opts.exists, ids: opts.ids };

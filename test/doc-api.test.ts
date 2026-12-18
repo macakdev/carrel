@@ -127,8 +127,9 @@ test("the outline lists h1-h4 headings and is empty without headings", async () 
 test("IDs resolve across documents; documents without an ID need no index", async () => {
   const r = folder({
     "a.md": "# A\n\nSee AD-11 and R-404.\n",
-    "arch/d.md": "# Decisions\n\n### AD-11 Minimal\n",
+    "arch/d.md": "# Decisions\n\n### AD-11 Minimal\n\n### AD-12 Two\n\n### AD-13 Three\n",
     ".hidden/h.md": "### R-404 Hidden\n",
+    "r.md": "### R-001 a\n\n### R-002 b\n\n### R-003 c\n",
     "plain.md": "# Plain\n",
   });
   const before = readdirSync(r, { recursive: true }).sort();

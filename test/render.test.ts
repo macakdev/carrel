@@ -162,12 +162,15 @@ test("mailto links stay plain", () => {
 const defs: Record<string, { path: string; anchor: string }[]> = {
   "R-013": [{ path: "req/r.md", anchor: "r-013-id-references" }],
   "D-04": [{ path: "b.md", anchor: "id-d-04" }],
+  "AD-10": [{ path: "b.md", anchor: "id-ad-10" }],
+  "IN-33": [{ path: "inbox.md", anchor: "id-in-33" }],
   "R-001": [
     { path: "x.md", anchor: "r-001" },
     { path: "y.md", anchor: "r-001" },
   ],
 };
-const ids = (id: string) => defs[id] ?? [];
+const known = new Set(["R", "D", "AD", "IN"]);
+const ids = (id: string) => (known.has(id.slice(0, id.indexOf("-"))) ? (defs[id] ?? []) : null);
 
 test("an ID with one definition links to it", () => {
   const html = renderMarkdown("See R-013 and D-04.", "a.md", { ids });
@@ -194,16 +197,32 @@ test("an ambiguous ID names its candidates", () => {
 
 test("IDs in code, headings, link text and their own definition stay as they are", () => {
   const html = renderMarkdown(
-    "# Plan for R-013\n\n`R-013` and [R-013](x.md)\n\n- D-04 defined here\n- [ ] AD-1 task\n",
+    "# Plan for R-013\n\n`R-013` and [R-013](x.md)\n\n- D-04 defined here\n- [ ] AD-10 task\n",
     "b.md",
     { ids },
   );
   expect(html).toContain('<h1 id="plan-for-r-013">Plan for R-013</h1>');
   expect(html).toContain("<code>R-013</code>");
   expect(html).toContain('<li id="id-d-04">D-04 defined here</li>');
-  expect(html).toContain('<li id="id-ad-1"><input type="checkbox" disabled /> AD-1 task</li>');
+  expect(html).toContain('<li id="id-ad-10"><input type="checkbox" disabled /> AD-10 task</li>');
   expect(html.match(/R-013/g)?.length).toBe(3);
   expect(html).not.toContain("req/r.md");
+});
+
+test("a table row that defines an ID gets its anchor; an unknown prefix stays text", () => {
+  const html = renderMarkdown(
+    "| ID | x |\n| - | - |\n| IN-33 | row |\n\nSHA-256 and IN-33.\n",
+    "inbox.md",
+    {
+      ids,
+    },
+  );
+  expect(html).toContain('<tr id="id-in-33">');
+  expect(html).toContain('<a href="/inbox.md#id-in-33">IN-33</a>');
+  expect(html).toContain("SHA-256");
+  expect(html).not.toMatch(/broken-link[^>]*>[^<]*SHA/);
+  // another document does not get the id
+  expect(renderMarkdown("| ID |\n| - |\n| IN-33 |\n", "other.md", { ids })).not.toContain("<tr id");
 });
 
 test("without a resolver IDs stay plain text", () => {
@@ -213,9 +232,9 @@ test("without a resolver IDs stay plain text", () => {
 });
 
 test("a bold or table-cell ID is rewritten and markup around it is kept", () => {
-  const html = renderMarkdown("**R-013** and\n\n| a |\n| - |\n| R-013 |\n", "a.md", { ids });
+  const html = renderMarkdown("**R-013** and\n\n| a |\n| - |\n| see R-013 |\n", "a.md", { ids });
   expect(html).toContain('<strong><a href="/req/r.md#r-013-id-references">R-013</a></strong>');
-  expect(html).toMatch(/<td><a href="\/req\/r\.md#r-013-id-references">R-013<\/a><\/td>/);
+  expect(html).toMatch(/<td>see <a href="\/req\/r\.md#r-013-id-references">R-013<\/a><\/td>/);
 });
 
 test("a bare http(s) URL in text becomes an external link that opens in a new tab", () => {
