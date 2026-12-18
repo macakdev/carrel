@@ -96,7 +96,10 @@ test("1280 px: three zones, folder button, meta line, counts, tab title", async 
     // meta line above the title, the title directly under it
     const meta = page.getByTestId("doc-meta");
     await expect(meta).toContainText("README.md");
-    await expect(meta).toContainText(/updated (just now|\d+ min ago)/);
+    // The fixture's age depends on when it was checked out; test/age.test.ts pins each bucket
+    await expect(meta).toContainText(
+      /updated (just now|\d+ (min|hours?|days?|months?|years?) ago)/,
+    );
     await expect(meta).toContainText(/\d+ words/);
     const m = await meta.boundingBox();
     const h1 = await page.locator("article h1").boundingBox();

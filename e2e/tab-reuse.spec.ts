@@ -39,7 +39,9 @@ test("a repeat run with the page open opens nothing, says already open and flash
     await page.goto(url as string);
     await expect(page.getByText("One document, used by the start-up browser test.")).toBeVisible();
     await expect(page.getByText("Live", { exact: true })).toBeVisible();
-    await expect.poll(() => page.title()).toContain("Basic fixture");
+    // The title settles in two steps: the document's alone, then with the folder once the tree is in.
+    // Capture it only when it is final, or a slow tree makes the flash expectation below stale.
+    await expect.poll(() => page.title()).toBe("Basic fixture · docs");
     const title = await page.title();
 
     const again = spawnSync("node", [cli, folder, "--port", "0"], { env, encoding: "utf8" });
