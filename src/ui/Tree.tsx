@@ -1,6 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { toHref } from "./router.js";
-import { ancestors, buildTree, type TreeNode, visibleItems } from "./tree-model.js";
+import {
+  ancestors,
+  buildTree,
+  hasChangedInside,
+  type TreeNode,
+  visibleItems,
+} from "./tree-model.js";
 
 interface Props {
   name: string;
@@ -125,6 +131,15 @@ export function Tree({ name, paths, changed, current, onOpen }: Props) {
               {open && <path d="M3 10h18" />}
             </svg>
             {n.name}
+            {!open && hasChangedInside(n, changed) ? (
+              <span
+                class="changed-slot changed-dot"
+                role="img"
+                aria-label="a document inside changed since you last read it"
+              />
+            ) : (
+              <span class="changed-slot" aria-hidden="true" />
+            )}
           </span>
           {/* biome-ignore lint/a11y/useSemanticElements: role=group inside a treeitem is the ARIA tree pattern */}
           {open && <ul role="group">{n.children.map((c) => renderNode(c))}</ul>}

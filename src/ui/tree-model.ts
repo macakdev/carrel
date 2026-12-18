@@ -46,6 +46,14 @@ export function visibleItems(root: TreeNode, expanded: Set<string>): TreeNode[] 
   return out;
 }
 
+/** True when a document anywhere under the folder `dir` is in `changed` (a collapsed folder shows the hint). */
+export function hasChangedInside(dir: TreeNode, changed: Set<string> | undefined): boolean {
+  if (!changed || changed.size === 0) return false;
+  return dir.children.some((c) =>
+    c.kind === "dir" ? hasChangedInside(c, changed) : changed.has(c.path),
+  );
+}
+
 /** Folder paths that contain `path`, outermost first. */
 export function ancestors(path: string): string[] {
   const parts = path.split("/");

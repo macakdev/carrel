@@ -241,3 +241,41 @@ test("the folder dropdown shows each folder's changed count", async ({ page }) =
     await srv.stop();
   }
 });
+
+test("a collapsed folder is marked while a document inside it is changed", async ({ page }) => {
+  const work = mkdtempSync(join(tmpdir(), "carrel-e2e-changed-dir-"));
+  const root = folder(work, "docs", { "top.md": "# Top\n\nTop.\n" });
+  mkdirSync(join(root, "guides", "deep"), { recursive: true });
+  writeFileSync(join(root, "guides", "deep", "inner.md"), "# Inner\n\nInner.\n");
+  const port = await freePort();
+  const srv = await serve(work, [root], port, "dir");
+  const folderDot = (name: string) =>
+    page.locator(
+      `nav [role="treeitem"][data-path="${name}"] > .row [aria-label="a document inside changed since you last read it"]`,
+    );
+  try {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto(`${srv.url}guides/deep/inner.md`);
+    await expect(page.locator("article h1")).toHaveText("Inner");
+    await page.getByRole("link", { name: "top.md" }).click();
+    await expect(page.locator("article h1")).toHaveText("Top");
+    // Collapse the folders that hold the document the reader opened earlier
+    await page.locator('nav [data-path="guides"] > .row').click();
+    await expect(page.locator('nav [data-path="guides/deep"]')).toHaveCount(0);
+    await expect(folderDot("guides")).toHaveCount(0);
+
+    await new Promise((r) => setTimeout(r, 50));
+    writeFileSync(join(root, "guides", "deep", "inner.md"), "# Inner\n\nInner, edited.\n");
+    await expect(folderDot("guides")).toHaveCount(1);
+    await page.screenshot({ path: join(shots, "changed-folder-dot-collapsed.png") });
+
+    // Expanded, the folder row drops its hint and the file row carries the dot
+    await page.locator('nav [data-path="guides"] > .row').click();
+    await expect(folderDot("guides")).toHaveCount(0);
+    // guides/deep stayed expanded inside the collapsed folder, so the file row is there again
+    await expect(dot(page, "inner.md")).toHaveCount(1);
+    await page.screenshot({ path: join(shots, "changed-folder-dot.png") });
+  } finally {
+    await srv.stop();
+  }
+});
