@@ -198,6 +198,10 @@ test("changed docs are marked, opening shows the blocks that differ, two roots k
     writeFileSync(join(two, "a.md"), "# Second\n\nThe other folder's a.md, edited.\n");
     await page.getByRole("link", { name: "b.md" }).click();
     await expect(page.locator("article h1")).toHaveText("Plan two");
+    // A reload fetches the tree afresh: the mark must not depend on the file watcher having
+    // been ready when the file was written (it was not on a slow macOS runner).
+    await page.reload();
+    await expect(page.locator("article h1")).toHaveText("Plan two");
     await expect(dot(page, "a.md")).toHaveCount(1);
   } finally {
     await srv.stop();
