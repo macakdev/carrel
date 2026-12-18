@@ -8,7 +8,7 @@
 Tree, outline, links between documents, search. Local and read-only. No config.
 
 [![npm](https://img.shields.io/npm/v/carrel-md.svg)](https://www.npmjs.com/package/carrel-md)
-[![CI](https://github.com/macakdev/carrel/actions/workflows/ci.yml/badge.svg)](https://github.com/macakdev/carrel/actions/workflows/ci.yml)
+[![CI](https://github.com/macakdev/carrel/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/macakdev/carrel/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node](https://img.shields.io/node/v/carrel-md.svg)](package.json)
 

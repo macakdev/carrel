@@ -14,4 +14,8 @@ ship:
   plugin: 1.1.0
   ci: pnpm run ci
   ci_task: pnpm run check
+  ui:
+    run: pnpm run e2e
+    screenshots: e2e/screenshots
+    paths: ['src/ui/*']
   heavy: '^(pnpm (run )?(ci|build|e2e)|pnpm exec (playwright test|vite build)|pnpm (exec )?vitest run)'
