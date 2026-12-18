@@ -127,7 +127,12 @@ export function Outline({
           {counts.linkedFrom !== null && (
             <button
               type="button"
-              onClick={() => document.getElementById("linked-from")?.scrollIntoView()}
+              onClick={() => {
+                const section = document.getElementById("linked-from");
+                const details = section?.querySelector("details");
+                if (details) details.open = true;
+                section?.scrollIntoView();
+              }}
             >
               Linked from <b>{counts.linkedFrom}</b>
             </button>

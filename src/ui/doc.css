@@ -672,10 +672,10 @@ figure.diagram svg {
   /* Same text column as the article: its 1.25rem side padding is taken out of the width. */
   box-sizing: content-box;
   width: calc(100% - 2.5rem);
-  /* 32em of the article's 17px type; this section's own type is smaller. */
-  max-width: 544px;
+  /* Same width as the article and the changed bar, so the left edges line up. */
+  max-width: max(748px, 84%);
   margin: 0 auto;
-  padding: 1.25rem 0 2rem;
+  padding: 1rem 0 2rem;
   border-top: 1px solid var(--border);
   font:
     14px / 1.5 Inter,
@@ -683,8 +683,35 @@ figure.diagram svg {
     sans-serif;
 }
 
+.linked-from-details > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  cursor: pointer;
+  list-style: none;
+}
+
+.linked-from-details > summary::-webkit-details-marker {
+  display: none;
+}
+
+.linked-from-details > summary::before {
+  content: "▸";
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.linked-from-details[open] > summary::before {
+  content: "▾";
+}
+
+.linked-from-details ul {
+  margin-top: 0.25rem;
+}
+
 .linked-from-label {
-  margin: 0 0 0.5rem;
+  margin: 0;
   font-size: 12px;
   font-weight: 600;
   letter-spacing: 0.06em;

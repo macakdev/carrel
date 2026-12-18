@@ -34,10 +34,12 @@ export function LinkedFrom({ data }: { data: Linked }) {
       {linkedFrom.length === 0 ? (
         <p class="linked-from-empty">No other doc links here</p>
       ) : (
-        <>
-          <h2 class="linked-from-label">
-            Linked from {linkedFromTotal} {linkedFromTotal === 1 ? "doc" : "docs"}
-          </h2>
+        <details class="linked-from-details">
+          <summary>
+            <h2 class="linked-from-label">
+              Linked from {linkedFromTotal} {linkedFromTotal === 1 ? "doc" : "docs"}
+            </h2>
+          </summary>
           <ul>
             {linkedFrom.map((e) => (
               <li key={e.path}>
@@ -59,7 +61,7 @@ export function LinkedFrom({ data }: { data: Linked }) {
               </li>
             ))}
           </ul>
-        </>
+        </details>
       )}
     </section>
   );

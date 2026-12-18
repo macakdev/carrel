@@ -43,7 +43,7 @@ a {
 
 .shell {
   display: grid;
-  grid-template-columns: 17.5rem minmax(0, 1fr) 12.5rem;
+  grid-template-columns: var(--nav-w, 280px) minmax(0, 1fr) 12.5rem;
   grid-template-rows: auto 1fr;
   grid-template-areas:
     "header header header"
@@ -316,6 +316,44 @@ a {
   align-self: start;
 }
 
+/* Drag handle on the tree's right edge (NavResizer.tsx); the line shows it can be moved. */
+.nav-resizer {
+  position: fixed;
+  top: 3.5rem;
+  bottom: 0;
+  left: calc(var(--nav-w, 280px) - 3px);
+  width: 7px;
+  z-index: 5;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.nav-resizer::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 2px;
+  background: transparent;
+  transition: background 120ms;
+}
+
+.nav-resizer:hover::after,
+.nav-resizer:focus-visible::after,
+.nav-resizer[data-dragging]::after {
+  background: var(--accent);
+}
+
+.nav-resizer:focus-visible {
+  outline: none;
+}
+
+body.nav-resizing {
+  cursor: col-resize;
+  user-select: none;
+}
+
 .shell > main {
   grid-area: main;
   min-width: 0;
@@ -440,6 +478,7 @@ a {
 
 .row.dir {
   color: var(--text);
+  font-weight: 600;
 }
 
 .row:hover {
@@ -559,6 +598,10 @@ a {
     padding: 1rem 1rem 3rem;
   }
 
+  .nav-resizer {
+    display: none;
+  }
+
   .shell > nav,
   .shell > aside {
     display: none;
@@ -672,6 +715,7 @@ a {
   }
 
   .shell > header,
+  .nav-resizer,
   .shell > nav,
   .shell > aside,
   .scrim,

@@ -46,6 +46,9 @@ test("B linked from A1 and A2 shows both with context, an unlinked doc says so",
     await page.goto(`${url}/b.md`);
     const section = page.getByTestId("linked-from");
     await expect(section.getByRole("heading", { name: "Linked from 2 docs" })).toBeVisible();
+    // Collapsed by default; the heading row opens it.
+    await expect(section.getByRole("link").first()).toBeHidden();
+    await section.getByRole("heading", { name: "Linked from 2 docs" }).click();
     const entries = section.getByRole("link");
     await expect(entries).toHaveCount(2);
     await expect(entries.nth(0)).toContainText("Doc A1");

@@ -5,6 +5,7 @@ import { changedStore, type Meta } from "./changed-store.js";
 import { Doc, type DocMeta } from "./Doc.js";
 import { Folders } from "./Folders.js";
 import { onChange, useLiveStatus } from "./live.js";
+import { NavResizer } from "./NavResizer.js";
 import { Outline, type OutlineEntry } from "./Outline.js";
 import { currentFolder, currentHash, currentPath, navigate, replace, subscribe } from "./router.js";
 import { openSearch, shortcutLabel } from "./search-state.js";
@@ -277,6 +278,7 @@ export function Shell() {
           }}
         />
       </main>
+      <NavResizer />
       <aside aria-label={hasOutline ? "On this page" : undefined}>
         <Outline entries={outline} path={current} counts={meta} />
       </aside>

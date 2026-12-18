@@ -189,3 +189,35 @@ for (const theme of ["light", "dark"] as const) {
     }
   });
 }
+
+test("the file tree can be resized by dragging its edge, and the width is remembered", async ({
+  page,
+}) => {
+  const { url, stop } = await serve();
+  try {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await open(page, url, "light");
+    const nav = page.locator(".shell > nav");
+    const handle = page.getByRole("separator", { name: "Resize the file tree" });
+    await expect.poll(async () => (await nav.boundingBox())?.width).toBe(280);
+
+    const box = await handle.boundingBox();
+    const y = (box?.y ?? 0) + 200;
+    await page.mouse.move((box?.x ?? 0) + 3, y);
+    await page.mouse.down();
+    await page.mouse.move(420, y, { steps: 5 });
+    await page.mouse.up();
+    await expect.poll(async () => Math.round((await nav.boundingBox())?.width ?? 0)).toBe(420);
+
+    await page.reload();
+    await expect.poll(async () => Math.round((await nav.boundingBox())?.width ?? 0)).toBe(420);
+
+    await handle.focus();
+    await page.keyboard.press("ArrowLeft");
+    await expect.poll(async () => Math.round((await nav.boundingBox())?.width ?? 0)).toBe(404);
+    await handle.dblclick();
+    await expect.poll(async () => Math.round((await nav.boundingBox())?.width ?? 0)).toBe(280);
+  } finally {
+    stop();
+  }
+});
