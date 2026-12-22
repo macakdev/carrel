@@ -53,3 +53,11 @@ Nothing the owner verifies after archive.
 | Survives reload and restart, by root id | Display names stay in the browser (Reload and restart, Two folders with the same name); Folder list |
 | Empty name resets | Display names stay in the browser (Reset) |
 | URLs, folder and files unchanged | Display names stay in the browser; Folder display names (Rename and save) |
+
+## Cost
+
+- forecast: S · opus · inline · visible · $4.97 · 10.8M tok (pooled n=5)
+- actual: $2.94 · 6.2M tok · inline · opus×1 · workers 0 · reviewers 1 · calls 32 · end ctx 285k
+- variance: -41 % (under)
+- category: estimate
+- reason: The change was a browser-side store and one component; the forecast priced it like changes that touch several routes.
