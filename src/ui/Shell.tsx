@@ -4,6 +4,7 @@ import { changedPaths } from "./changed.js";
 import { changedStore, type Meta } from "./changed-store.js";
 import { Doc, type DocMeta } from "./Doc.js";
 import { Folders } from "./Folders.js";
+import { displayName, useFolderNames } from "./folder-names.js";
 import { onChange, useLiveStatus } from "./live.js";
 import { NavResizer } from "./NavResizer.js";
 import { Outline, type OutlineEntry } from "./Outline.js";
@@ -136,14 +137,15 @@ export function Shell() {
   }, [open]);
 
   // The tab title: "<doc title> · <folder>", the folder alone with no document open.
+  useFolderNames();
+  const shown = tree?.name ? displayName(tree.rootId, tree.name) : "";
   useEffect(() => {
-    const folder = tree?.name || "";
     document.title = meta?.title
-      ? folder
-        ? `${meta.title} · ${folder}`
+      ? shown
+        ? `${meta.title} · ${shown}`
         : meta.title
-      : folder || "carrel";
-  }, [meta?.title, tree?.name]);
+      : shown || "carrel";
+  }, [meta?.title, shown]);
 
   const current = path || resolved;
   const hasOutline = outline.length > 0;
@@ -180,12 +182,12 @@ export function Shell() {
           Files
         </button>
         <span class="brand">Carrel</span>
-        {tree?.name && <Folders current={folder} name={tree.name} />}
+        {shown && <Folders current={folder} name={shown} />}
         <button
           type="button"
           class="search-field"
           data-testid="search-field"
-          aria-label={`Search in ${tree?.name ?? "folder"}/`}
+          aria-label={`Search in ${shown || "folder"}/`}
           onClick={openSearch}
         >
           <svg
@@ -200,7 +202,7 @@ export function Shell() {
             <circle cx="11" cy="11" r="7" />
             <path d="M20 20l-3.5-3.5" />
           </svg>
-          <span class="search-field-label">Search in {tree?.name ?? "folder"}/</span>
+          <span class="search-field-label">Search in {shown || "folder"}/</span>
           <kbd>{shortcutLabel()}</kbd>
         </button>
         <div class="header-end">

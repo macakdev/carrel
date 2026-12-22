@@ -74,11 +74,11 @@ test("1280 px: three zones, folder button, meta line, counts, tab title", async 
     await page.setViewportSize({ width: 1280, height: 800 });
     await open(page, url, "light");
 
-    // header: the folder as a button, inert while there is one folder
+    // header: the folder as a button; it opens the dropdown with one folder too
     const folder = page.locator("header .folder-button");
     await expect(folder).toBeVisible();
     await expect(folder).toContainText("reader");
-    await expect(folder).toBeDisabled();
+    await expect(folder).toBeEnabled();
     await expect(folder).toHaveAttribute("aria-label", "Folder: reader");
 
     // three zones

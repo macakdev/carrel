@@ -60,10 +60,10 @@ test("two folders in one tab, a third joins through a request file, URLs and Bac
     const button = page.locator("button.folder-button");
     await expect(button).toBeEnabled();
     await button.click();
-    const options = page.getByRole("option");
+    const options = page.locator(".folder-option");
     await expect(options).toHaveCount(2);
     await expect(options.nth(0)).toContainText("alpha");
-    await expect(options.nth(0)).toHaveAttribute("aria-selected", "true");
+    await expect(options.nth(0).locator(".folder-choose")).toHaveAttribute("aria-current", "true");
     await expect(options.nth(1)).toContainText("beta");
     await expect(options.nth(0).locator(".folder-tile")).toHaveText("AL");
     await page.screenshot({ path: join(shots, "several-folders-dropdown.png") });
@@ -130,7 +130,7 @@ test("two folders in one tab, a third joins through a request file, URLs and Bac
     // 799 px: the dropdown fits the viewport
     await page.setViewportSize({ width: 799, height: 720 });
     await page.locator("button.folder-button").click();
-    await expect(page.getByRole("option")).toHaveCount(3);
+    await expect(page.locator(".folder-option")).toHaveCount(3);
     const box = await page.locator(".folder-menu").boundingBox();
     expect(box && box.x >= 0 && box.x + box.width <= 799).toBe(true);
     await page.screenshot({ path: join(shots, "several-folders-dropdown-799.png") });

@@ -30,7 +30,14 @@ See proposal.md (Why). `src/ui/Folders.tsx` draws the dropdown as a listbox whos
 
 ## Measured values
 
-None: no performance target in this change.
+No performance target in this change. `e2e/scale-10k.spec.ts` (median of 5, budget 2000 ms) on a busy machine (load average about 10), alternating: this branch 2259 and 2145 ms, `main` 2157 and 2160 ms, so the change does not move it.
+
+## Evidence
+
+- e2e/screenshots/rename-folder-1280.png: the dropdown after a rename; tile PL, name on the header button and in the search label, path under it, pencil per row. Matches Reader.Folders apart from the added pencil.
+- e2e/screenshots/rename-folder-field.png: the name as a field in its row, path visible below.
+- e2e/screenshots/rename-folder-799.png: 799 px, the dropdown stays inside the window.
+- e2e/screenshots/rename-folder-dark.png: one folder in the dark theme, the focus back on the pencil after saving.
 
 ## Verification
 
@@ -42,6 +49,6 @@ Nothing the owner verifies after archive.
 | --- | --- |
 | Rename per folder, Enter saves, Esc cancels | Folder display names (Rename and save, Cancel, Keyboard only) |
 | Dropdown, header button, tab title, initials, path | Folder display names; Folder button in the header; Tab title |
-| Survives reload and restart, by root id | Folder display names (Reload and restart, Two folders with the same name); Folder list |
-| Empty name resets | Folder display names (Reset) |
-| URLs, folder and files unchanged | Folder display names (Rename and save) |
+| Survives reload and restart, by root id | Display names stay in the browser (Reload and restart, Two folders with the same name); Folder list |
+| Empty name resets | Display names stay in the browser (Reset) |
+| URLs, folder and files unchanged | Display names stay in the browser; Folder display names (Rename and save) |

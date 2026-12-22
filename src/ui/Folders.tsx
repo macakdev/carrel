@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { type FolderInfo, initials, useChangedCounts, useFolders } from "./folder-list.js";
+import { displayName, MAX_NAME, renameFolder, useFolderNames } from "./folder-names.js";
 import { navigate } from "./router.js";
 
 const TILES = ["#2457d6", "#1e6b3e", "#6b4fd8", "#b45309", "#0e7490", "#be185d"];
@@ -18,21 +19,161 @@ const ICON = (
   </svg>
 );
 
+const PENCIL = (
+  <svg
+    width="14"
+    height="14"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.8"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+    aria-hidden="true"
+  >
+    <path d="M4 20l1-4L16.5 4.5a2 2 0 0 1 3 3L8 19z" />
+  </svg>
+);
+
+interface RowProps {
+  folder: FolderInfo;
+  tile: string;
+  current: boolean;
+  active: boolean;
+  changed: number;
+  renaming: boolean;
+  onActive: () => void;
+  onChoose: () => void;
+  onRename: (on: boolean) => void;
+}
+
+function Row(p: RowProps) {
+  const f = p.folder;
+  const shown = displayName(f.rootId, f.name);
+  const rename = useRef<HTMLButtonElement>(null);
+  const tile = (
+    <span class="folder-tile" aria-hidden="true" style={{ background: p.tile }}>
+      {initials(shown)}
+    </span>
+  );
+  return (
+    // biome-ignore lint/a11y/noStaticElementInteractions: hovering only moves the highlight the arrow keys move
+    <div
+      class={`folder-option${p.active ? " active" : ""}${p.current ? " current" : ""}`}
+      data-folder={f.id}
+      onMouseEnter={p.onActive}
+    >
+      {p.renaming ? (
+        <div key="field" class="folder-choose">
+          {tile}
+          <span class="folder-text">
+            <NameField
+              folder={f}
+              value={shown}
+              onDone={(refocus) => {
+                p.onRename(false);
+                if (refocus) rename.current?.focus();
+              }}
+            />
+            <span class="folder-path">{f.path}</span>
+          </span>
+        </div>
+      ) : (
+        <button
+          key="choose"
+          type="button"
+          class="folder-choose"
+          aria-current={p.current ? "true" : undefined}
+          onClick={p.onChoose}
+        >
+          {tile}
+          <span class="folder-text">
+            <span class="folder-title">{shown}</span>
+            <span class="folder-path">{f.path}</span>
+          </span>
+          {p.changed > 0 && (
+            <span
+              class="folder-count"
+              data-testid="folder-count"
+              role="img"
+              aria-label={`${p.changed} changed since you last read`}
+            >
+              {p.changed}
+            </span>
+          )}
+          {p.current && (
+            <span class="folder-tick" aria-hidden="true">
+              ✓
+            </span>
+          )}
+        </button>
+      )}
+      <button
+        key="rename"
+        type="button"
+        class="folder-action"
+        ref={rename}
+        aria-label={`Rename ${shown}`}
+        title="Rename"
+        onClick={() => p.onRename(!p.renaming)}
+      >
+        {PENCIL}
+      </button>
+    </div>
+  );
+}
+
+/** The name as a field: Enter or leaving it saves, Escape cancels, an empty name resets. */
+function NameField(p: { folder: FolderInfo; value: string; onDone: (refocus: boolean) => void }) {
+  const input = useRef<HTMLInputElement>(null);
+  // Removing the field fires a blur of its own; only the first way out counts.
+  const done = useRef(false);
+  useEffect(() => input.current?.select(), []);
+  const finish = (save: boolean, refocus: boolean) => {
+    if (done.current) return;
+    done.current = true;
+    if (save) renameFolder(p.folder.rootId, p.folder.name, input.current?.value ?? "");
+    p.onDone(refocus);
+  };
+  return (
+    <input
+      ref={input}
+      class="folder-input"
+      type="text"
+      maxLength={MAX_NAME}
+      defaultValue={p.value}
+      placeholder={p.folder.name}
+      aria-label={`New name for ${p.value}`}
+      onKeyDown={(e) => {
+        if (e.key !== "Enter" && e.key !== "Escape") return;
+        if (e.isComposing) return;
+        e.preventDefault();
+        e.stopPropagation();
+        finish(e.key === "Enter", true);
+      }}
+      onBlur={() => finish(true, false)}
+    />
+  );
+}
+
 /**
- * The folder button of the header (Reader.Folders, AD-36). With one folder it is inert as in Reader.Main;
- * with several it opens a listbox of initials, name and path. Folders are added from the terminal only.
+ * The folder button of the header (Reader.Folders, AD-36) and its dropdown: a row per folder with
+ * initials, name and path, and a control that renames it in this browser (AD-39). The arrow keys and
+ * Enter work on the button; Tab moves into the rows. Folders are added from the terminal only.
  */
 export function Folders({ current, name }: { current: string; name: string }) {
   const folders = useFolders();
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
+  const [renaming, setRenaming] = useState<string | null>(null);
+  useFolderNames();
   const root = useRef<HTMLSpanElement>(null);
   const button = useRef<HTMLButtonElement>(null);
-  const many = folders.length > 1;
-  const counts = useChangedCounts(folders, many);
+  const counts = useChangedCounts(folders, folders.length > 1);
 
   const close = (refocus: boolean) => {
     setOpen(false);
+    setRenaming(null);
     if (refocus) button.current?.focus();
   };
   const choose = (f: FolderInfo) => {
@@ -40,13 +181,34 @@ export function Folders({ current, name }: { current: string; name: string }) {
     if (f.id !== current) navigate("", "", f.id);
   };
 
-  useEffect(() => {
+  // Before paint, so an Escape right after opening is not missed.
+  useLayoutEffect(() => {
     if (!open) return;
     const away = (e: MouseEvent) => {
-      if (!root.current?.contains(e.target as Node)) setOpen(false);
+      if (root.current?.contains(e.target as Node)) return;
+      // A name being typed is saved by its blur, which must come before the field is removed.
+      const focused = document.activeElement;
+      if (focused instanceof HTMLElement && root.current?.contains(focused)) focused.blur();
+      close(false);
+    };
+    const el = root.current;
+    const onEscape = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.preventDefault();
+      e.stopPropagation();
+      close(true);
+    };
+    const onLeave = (e: FocusEvent) => {
+      if (e.relatedTarget && !el?.contains(e.relatedTarget as Node)) close(false);
     };
     document.addEventListener("mousedown", away);
-    return () => document.removeEventListener("mousedown", away);
+    el?.addEventListener("keydown", onEscape);
+    el?.addEventListener("focusout", onLeave);
+    return () => {
+      document.removeEventListener("mousedown", away);
+      el?.removeEventListener("keydown", onEscape);
+      el?.removeEventListener("focusout", onLeave);
+    };
   }, [open]);
 
   const openMenu = () => {
@@ -60,7 +222,7 @@ export function Folders({ current, name }: { current: string; name: string }) {
   };
 
   const onKeyDown = (e: KeyboardEvent) => {
-    if (!many) return;
+    if (folders.length === 0) return;
     if (!open) {
       if (e.key === "ArrowDown" || e.key === "Enter" || e.key === " ") {
         e.preventDefault();
@@ -68,11 +230,7 @@ export function Folders({ current, name }: { current: string; name: string }) {
       }
       return;
     }
-    if (e.key === "Escape") {
-      e.preventDefault();
-      e.stopPropagation();
-      close(true);
-    } else if (e.key === "ArrowDown") {
+    if (e.key === "ArrowDown") {
       e.preventDefault();
       setActive((active + 1) % folders.length);
     } else if (e.key === "ArrowUp") {
@@ -85,8 +243,6 @@ export function Folders({ current, name }: { current: string; name: string }) {
       e.preventDefault();
       const f = folders[active];
       if (f) choose(f);
-    } else if (e.key === "Tab") {
-      setOpen(false);
     }
   };
 
@@ -96,64 +252,34 @@ export function Folders({ current, name }: { current: string; name: string }) {
         type="button"
         class="folder-button"
         ref={button}
-        disabled={!many}
         aria-label={`Folder: ${name}`}
-        aria-haspopup={many ? "listbox" : undefined}
-        aria-expanded={many ? open : undefined}
-        aria-controls={many ? "folder-menu" : undefined}
+        aria-haspopup="dialog"
+        aria-expanded={open}
+        aria-controls="folder-menu"
         onKeyDown={onKeyDown}
         onClick={() => (open ? close(false) : openMenu())}
       >
         {ICON}
         <span class="folder-name">{name}</span>
-        {many && (
-          <span class="folder-caret" aria-hidden="true">
-            ▾
-          </span>
-        )}
+        <span class="folder-caret" aria-hidden="true">
+          ▾
+        </span>
       </button>
-      {many && open && (
-        <div class="folder-menu" id="folder-menu" role="listbox" aria-label="Open folders">
+      {open && (
+        <div class="folder-menu" id="folder-menu" role="dialog" aria-label="Open folders">
           {folders.map((f, i) => (
-            // biome-ignore lint/a11y/useKeyWithClickEvents: the keys are handled on the button that owns the listbox (aria-activedescendant)
-            <div
+            <Row
               key={f.id}
-              id={`folder-opt-${i}`}
-              role="option"
-              tabIndex={-1}
-              aria-selected={f.id === current}
-              class={`folder-option${i === active ? " active" : ""}`}
-              data-folder={f.id}
-              onMouseEnter={() => setActive(i)}
-              onClick={() => choose(f)}
-            >
-              <span
-                class="folder-tile"
-                aria-hidden="true"
-                style={{ background: TILES[i % TILES.length] }}
-              >
-                {initials(f.name)}
-              </span>
-              <span class="folder-text">
-                <span class="folder-title">{f.name}</span>
-                <span class="folder-path">{f.path}</span>
-              </span>
-              {(counts.get(f.id) ?? 0) > 0 && (
-                <span
-                  class="folder-count"
-                  data-testid="folder-count"
-                  role="img"
-                  aria-label={`${counts.get(f.id)} changed since you last read`}
-                >
-                  {counts.get(f.id)}
-                </span>
-              )}
-              {f.id === current && (
-                <span class="folder-tick" aria-hidden="true">
-                  ✓
-                </span>
-              )}
-            </div>
+              folder={f}
+              tile={TILES[i % TILES.length] as string}
+              current={f.id === current}
+              active={i === active}
+              changed={counts.get(f.id) ?? 0}
+              renaming={renaming === f.id}
+              onActive={() => setActive(i)}
+              onChoose={() => choose(f)}
+              onRename={(on) => setRenaming(on ? f.id : null)}
+            />
           ))}
           <div class="folder-rule" />
           <p class="folder-hint">

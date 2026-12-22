@@ -26,11 +26,14 @@ function two(sameName = false) {
 test("Two folders: /api/folders lists both with a shortened path", async () => {
   const { get } = two();
   const body = (await (await get("/api/folders")).json()) as {
-    folders: { id: string; name: string; path: string }[];
+    folders: { id: string; name: string; path: string; rootId: string }[];
   };
   expect(body.folders.map((f) => f.id)).toEqual(["alpha", "beta"]);
   expect(body.folders[0]?.name).toBe("alpha");
   expect(body.folders[0]?.path).toMatch(/alpha$/);
+  const tree = (await (await get("/api/beta/tree")).json()) as { rootId: string };
+  expect(body.folders[1]?.rootId).toBe(tree.rootId);
+  expect(body.folders[0]?.rootId).not.toBe(tree.rootId);
 });
 
 test("Same name twice: the second folder gets -2", async () => {

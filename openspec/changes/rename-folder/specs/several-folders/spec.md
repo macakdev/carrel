@@ -2,7 +2,7 @@
 
 ### Requirement: Folder display names
 
-Each row of the folder dropdown SHALL offer renaming. Renaming SHALL turn the name into a text field holding the current name: Enter or leaving the field saves, Escape cancels and keeps the dropdown open. The saved name SHALL be shown in the dropdown with initials made from it, on the header's folder button and in the tab title, while the folder's path stays visible in its row. An empty name, or the folder's own name, SHALL remove the display name. The name SHALL be kept in the browser only, keyed by the folder's root id; URLs, the served folder and the server SHALL NOT change.
+Each row of the folder dropdown SHALL offer renaming, which turns the name into a text field holding the current name. Enter or leaving the field SHALL save; Escape SHALL cancel and keep the dropdown open. The saved name SHALL be shown in the dropdown with initials made from it, on the header's folder button and in the tab title; the folder's path SHALL stay visible in its row.
 
 #### Scenario: Rename and save
 - **WHEN** the user activates rename on the folder `development`, types "Product line" and presses Enter
@@ -11,6 +11,14 @@ Each row of the folder dropdown SHALL offer renaming. Renaming SHALL turn the na
 #### Scenario: Cancel
 - **WHEN** the user types a new name and presses Escape
 - **THEN** the old name is shown and the dropdown stays open
+
+#### Scenario: Keyboard only
+- **WHEN** the dropdown is open and the user tabs to a rename control and presses Enter
+- **THEN** the field has the focus, and after saving the focus is back on that control
+
+### Requirement: Display names stay in the browser
+
+A display name SHALL be kept in the browser only, keyed by the folder's root id. An empty name, or the folder's own name, SHALL remove it. URLs, the served folder and the server SHALL NOT change.
 
 #### Scenario: Reset
 - **WHEN** the user saves an empty name
@@ -23,10 +31,6 @@ Each row of the folder dropdown SHALL offer renaming. Renaming SHALL turn the na
 #### Scenario: Two folders with the same name
 - **WHEN** `~/x/docs` and `~/y/docs` are served and the first is renamed
 - **THEN** the second keeps its name
-
-#### Scenario: Keyboard only
-- **WHEN** the dropdown is open and the user tabs to a rename control and presses Enter
-- **THEN** the field has the focus, and after saving the focus is back on that control
 
 ## MODIFIED Requirements
 

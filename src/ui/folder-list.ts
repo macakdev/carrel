@@ -9,6 +9,8 @@ export interface FolderInfo {
   name: string;
   /** The path with the home folder written as `~`. */
   path: string;
+  /** The key of what this browser keeps about the folder. */
+  rootId: string;
 }
 
 /** The folders the server holds (`/api/folders`), refetched when one is added. */
