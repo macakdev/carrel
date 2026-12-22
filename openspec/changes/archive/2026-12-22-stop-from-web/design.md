@@ -58,3 +58,11 @@ The server answers GET only, except the two actions listed in `src/server/action
 | Stop with one confirmation, lock gone, page says so | Stop Carrel from the page |
 | Nothing on disk changes; can be added back | Remove a folder (Added again); Actions only from the page |
 | Another website cannot do it | Actions only from the page; Only GET is served |
+
+## Cost
+
+- forecast: M · opus · inline · visible · $9.00 · 21.6M tok (priors)
+- actual: $1.51 · 2.8M tok · inline · opus×1 · workers 0 · reviewers 1 · calls 16 · end ctx 285k
+- variance: -83 % (under)
+- category: estimate
+- reason: The figure holds only the reviewer: this change was built in the same main context as rename-folder, whose actual includes that work.

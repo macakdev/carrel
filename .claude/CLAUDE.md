@@ -27,3 +27,5 @@ Alerts, mark and math are own markdown-it rules in `src/core/render-extras.ts`; 
 Notes for the agent: pure logic in `src/ui/notes.ts` (session storage `carrel-notes:<folder id>`, prompt builder), UI in `src/ui/NoteForAgent.tsx`, mounted by `Doc.tsx`; Alt+N opens the popover on a keyboard selection.
 
 `/api/<folder>/tree` also returns `rootId` (`rootIdOf`, `src/server/roots.ts`) and `mtimes`; the browser history is `src/ui/changed-store.ts` (IndexedDB keyed by root id), the block diff `src/ui/block-diff.ts`.
+
+The server answers GET only, except the two actions listed in `src/server/actions.ts` (remove a folder, stop the server), which need the page's own Origin and the `x-carrel` header. Display names of folders are browser-side (`src/ui/folder-names.ts`, local storage per root id).
