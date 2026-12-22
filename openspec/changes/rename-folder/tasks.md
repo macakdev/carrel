@@ -13,4 +13,4 @@
 
 ## 3. Proof
 
-- [ ] 3.1 e2e: rename, cancel, reset, reload, restart on the same port, two folders of one name, keyboard only; screenshots at 1280 and 799 px and dark (check: `pnpm run ci` green, images read)
+- [x] 3.1 e2e: rename, cancel, reset, reload, restart on the same port, two folders of one name, keyboard only; screenshots at 1280 and 799 px and dark (check: `pnpm run ci` green, images read)
