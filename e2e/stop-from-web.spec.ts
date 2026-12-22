@@ -87,6 +87,7 @@ test("Stop Carrel asks once, ends the process and says so in every tab", async (
 }) => {
   const work = mkdtempSync(join(tmpdir(), "carrel-e2e-stop-"));
   const { child, exited, url } = await start(work, [folder(work, "alpha")]);
+  const command = /run carrel \S*alpha in a terminal/;
   const lock = join(work, "state", "server.json");
   try {
     await page.setViewportSize({ width: 1280, height: 720 });
@@ -116,6 +117,7 @@ test("Stop Carrel asks once, ends the process and says so in every tab", async (
     expect(existsSync(lock)).toBe(false);
     for (const p of [page, other]) {
       await expect(p.getByTestId("stopped")).toContainText("Carrel was stopped");
+      await expect(p.getByTestId("stopped")).toContainText(command);
       await expect(p.getByTestId("live")).toHaveText("Stopped");
       await expect(p.getByTestId("disconnected")).toHaveCount(0);
       await expect(p.locator("article h1")).toHaveText("Home of alpha");

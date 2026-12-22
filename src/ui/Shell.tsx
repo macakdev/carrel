@@ -279,7 +279,7 @@ export function Shell() {
       {live === "stopped" && (
         <div class="banner" role="status" data-testid="stopped">
           Carrel was stopped. To start it again, run{" "}
-          <code>{held ? startCommand(held.path) : "carrel"}</code> in a terminal.
+          <code>{startCommand(folders.map((f) => f.path))}</code> in a terminal.
         </div>
       )}
       {tree ? (

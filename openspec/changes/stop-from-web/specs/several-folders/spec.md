@@ -22,7 +22,7 @@ With two or more folders served, each row of the folder dropdown SHALL have a co
 
 ### Requirement: Stop Carrel from the page
 
-The folder dropdown SHALL end with "Stop Carrel". It SHALL ask once for confirmation; confirming SHALL end the server process with exit code 0 and remove its lock. Every open page SHALL keep the document on screen and say that Carrel was stopped and which command starts it again, instead of the disconnected banner. A page SHALL reconnect by itself when a server answers on the same address again.
+The folder dropdown SHALL end with "Stop Carrel". It SHALL ask once for confirmation; confirming SHALL end the server process with exit code 0 and remove its lock. Every open page SHALL keep the document on screen and say that Carrel was stopped and which command starts it again with every folder it served, instead of the disconnected banner. A page SHALL reconnect by itself when a server answers on the same address again.
 
 #### Scenario: Confirmed
 - **WHEN** the user chooses "Stop Carrel" and confirms

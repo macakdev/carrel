@@ -49,9 +49,11 @@ export const removeFolder = (id: string): Promise<boolean> =>
 /** Ends the Carrel process. */
 export const stopCarrel = (): Promise<boolean> => act("/api/session/stop");
 
-/** The command that serves a folder again, with the characters a shell would read escaped. */
-export function startCommand(path: string): string {
-  return `carrel ${path.replace(/[\s'"()&$`;|<>*?!#\\[\]{}]/g, "\\$&")}`;
+/** The command that serves the folders again, with the characters a shell would read escaped. */
+export function startCommand(paths: string[]): string {
+  return ["carrel", ...paths.map((p) => p.replace(/[\s'"()&$`;|<>*?!#\\[\]{}]/g, "\\$&"))].join(
+    " ",
+  );
 }
 
 /** How many docs of each folder changed since this browser read them (folder id to count). */
