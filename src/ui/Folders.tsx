@@ -191,6 +191,53 @@ function NameField(p: { folder: FolderInfo; value: string; onDone: (refocus: boo
   );
 }
 
+/** Asks before a folder leaves Carrel. A native modal: Escape and a click beside it cancel. */
+function ConfirmRemove(p: { name: string; path: string; onYes: () => void; onClose: () => void }) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const yes = useRef<HTMLButtonElement>(null);
+  useLayoutEffect(() => {
+    dialog.current?.showModal();
+    yes.current?.focus();
+  }, []);
+  const close = () => dialog.current?.close();
+  return (
+    // biome-ignore lint/a11y/useKeyWithClickEvents: the click beside the dialog is an extra; Escape and Cancel are the keyboard ways out
+    <dialog
+      ref={dialog}
+      class="folder-dialog"
+      aria-labelledby="remove-title"
+      aria-describedby="remove-text"
+      onClose={p.onClose}
+      onClick={(e) => e.target === dialog.current && close()}
+      // Escape closes this dialog only, not the dropdown under it.
+      onKeyDown={(e) => e.key === "Escape" && e.stopPropagation()}
+    >
+      <div class="folder-dialog-body">
+        <h2 id="remove-title">Remove “{p.name}” from Carrel?</h2>
+        <p id="remove-text">
+          It closes in every tab. The files in <code>{p.path}</code> stay as they are.
+        </p>
+        <div class="folder-dialog-actions">
+          <button type="button" onClick={close}>
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="danger"
+            ref={yes}
+            onClick={() => {
+              close();
+              p.onYes();
+            }}
+          >
+            Remove
+          </button>
+        </div>
+      </div>
+    </dialog>
+  );
+}
+
 /** "Stop Carrel" with one confirmation in place. */
 function Stop({ onFail }: { onFail: () => void }) {
   const [asking, setAsking] = useState(false);
@@ -253,6 +300,7 @@ export function Folders({
   const [active, setActive] = useState(0);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [failed, setFailed] = useState(false);
+  const [removing, setRemoving] = useState<FolderInfo | null>(null);
   useFolderNames();
   const root = useRef<HTMLSpanElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -261,6 +309,7 @@ export function Folders({
   const close = (refocus: boolean) => {
     setOpen(false);
     setRenaming(null);
+    setRemoving(null);
     if (refocus) button.current?.focus();
   };
   const choose = (f: FolderInfo) => {
@@ -378,7 +427,7 @@ export function Folders({
               onActive={() => setActive(i)}
               onChoose={() => choose(f)}
               onRename={(on) => setRenaming(on ? f.id : null)}
-              onRemove={folders.length > 1 ? () => void remove(f) : undefined}
+              onRemove={folders.length > 1 ? () => setRemoving(f) : undefined}
             />
           ))}
           <div class="folder-rule" />
@@ -388,6 +437,14 @@ export function Folders({
           </p>
           <div class="folder-rule" />
           <Stop onFail={() => setFailed(true)} />
+          {removing && (
+            <ConfirmRemove
+              name={displayName(removing.rootId, removing.name)}
+              path={removing.path}
+              onYes={() => void remove(removing)}
+              onClose={() => setRemoving(null)}
+            />
+          )}
           {failed && (
             <p class="folder-hint" role="alert">
               Carrel did not do that. Reload the page and try again.

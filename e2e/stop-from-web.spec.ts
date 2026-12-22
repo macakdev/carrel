@@ -55,7 +55,28 @@ test("remove folders from the dropdown, in every tab, and add one back", async (
     await page.locator("button.folder-button").click();
     await expect(page.locator(".folder-option")).toHaveCount(3);
     await page.screenshot({ path: join(shots, "stop-from-web-1280.png") });
-    await row("beta").getByRole("button", { name: "Remove beta from Carrel" }).click();
+    const cross = row("beta").getByRole("button", { name: "Remove beta from Carrel" });
+    const dialog = page.locator(".folder-dialog");
+    const yes = dialog.getByRole("button", { name: "Remove" });
+
+    // It asks first: Cancel, Escape and a click beside the dialog change nothing
+    for (const leave of [
+      () => dialog.getByRole("button", { name: "Cancel" }).click(),
+      () => page.keyboard.press("Escape"),
+      () => page.mouse.click(1200, 700),
+    ]) {
+      await cross.click();
+      await expect(dialog).toContainText("Remove “beta” from Carrel?");
+      await expect(yes).toBeFocused();
+      await leave();
+      await expect(dialog).toHaveCount(0);
+      await expect(page.locator(".folder-option")).toHaveCount(3);
+      await expect(cross).toBeFocused();
+    }
+    await cross.click();
+    await expect(yes).toBeFocused();
+    await page.screenshot({ path: join(shots, "remove-confirm.png") });
+    await page.keyboard.press("Enter");
     await expect(row("beta")).toHaveCount(0);
     await expect(page.locator(".folder-menu")).toBeVisible();
     await expect(page.locator("article h1")).toHaveText("Home of alpha");
@@ -66,6 +87,7 @@ test("remove folders from the dropdown, in every tab, and add one back", async (
 
     // The folder being read: the page moves to another one; the last one has no control
     await row("alpha").getByRole("button", { name: "Remove alpha from Carrel" }).click();
+    await yes.click();
     await expect(page.locator("article h1")).toHaveText("Home of gamma");
     await expect(page.locator(".folder-option")).toHaveCount(1);
     await expect(page.getByRole("button", { name: /^Remove/ })).toHaveCount(0);

@@ -176,7 +176,7 @@ A display name SHALL be kept in the browser only, keyed by the folder's root id.
 
 ### Requirement: Remove a folder
 
-With two or more folders served, each row of the folder dropdown SHALL have a control that removes the folder from the running server. The folder SHALL leave the dropdown of every open page and its API SHALL answer 404, while the other folders keep working. A page showing the removed folder SHALL switch to a folder still served. The last folder SHALL NOT be removable. Nothing on disk SHALL change.
+With two or more folders served, each row of the folder dropdown SHALL have a control that removes the folder from the running server after a confirmation in a modal dialog; cancelling SHALL change nothing. The folder SHALL leave the dropdown of every open page and its API SHALL answer 404, while the other folders keep working. A page showing the removed folder SHALL switch to a folder still served. The last folder SHALL NOT be removable. Nothing on disk SHALL change.
 
 #### Scenario: Another folder
 - **WHEN** `alpha` and `beta` are served, a page reads `alpha` and the user removes `beta`

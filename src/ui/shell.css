@@ -300,7 +300,8 @@ button.folder-choose {
   flex: 1;
 }
 
-.folder-confirm button {
+.folder-confirm button,
+.folder-dialog button {
   min-height: 1.75rem;
   padding: 0 0.625rem;
   border: 1px solid var(--border);
@@ -311,10 +312,61 @@ button.folder-choose {
   cursor: pointer;
 }
 
-.folder-confirm button.danger {
+.folder-confirm button.danger,
+.folder-dialog button.danger {
   border-color: #b3261e;
   background: #b3261e;
   color: #ffffff;
+}
+
+.folder-dialog {
+  width: 26rem;
+  max-width: calc(100vw - 2rem);
+  box-sizing: border-box;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: 0 12px 32px rgba(23, 24, 26, 0.24);
+}
+
+.folder-dialog::backdrop {
+  background: rgba(23, 24, 26, 0.4);
+}
+
+.folder-dialog-body {
+  padding: 1.25rem;
+}
+
+.folder-dialog h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.folder-dialog p {
+  margin: 0 0 1.25rem;
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--text-2);
+}
+
+.folder-dialog code {
+  font-family: var(--mono);
+  font-size: 0.8125rem;
+  overflow-wrap: anywhere;
+}
+
+.folder-dialog-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.folder-dialog .folder-dialog-actions button {
+  min-height: 2rem;
+  padding: 0 0.875rem;
 }
 
 .folder-button:disabled {
