@@ -26,11 +26,12 @@ See proposal.md (Why). `src/ui/Folders.tsx` draws the dropdown as a listbox whos
 - The search field's label uses the display name too, because it sits beside the folder button; the tree keeps the name on disk. Alternative: the name on disk in the label; rejected (two names side by side).
 - The rename control is always visible, muted, not only on hover, so it works by touch and is found the first time.
 - Names are cut at 60 characters in the field, so the header stays usable.
+- The dropdown opens with one folder too, against the last clause of AD-36: decided by the owner on 2026-12-22 (asked after the review), AD-36 updated.
 - pre-answered G7: no separate board; the dropdown of Reader.Folders is extended in its own style.
 
 ## Measured values
 
-No performance target in this change. `e2e/scale-10k.spec.ts` (median of 5, budget 2000 ms) on a busy machine (load average about 10), alternating: this branch 2259 and 2145 ms, `main` 2157 and 2160 ms, so the change does not move it.
+No performance target in this change. `e2e/scale-10k.spec.ts` (median of 5, budget 2000 ms) on a busy machine (load average about 10), alternating: this branch 2259 and 2145 ms, `main` 2157 and 2160 ms, so the change does not move it. On the idle machine the full e2e run, this test included, is green.
 
 ## Evidence
 

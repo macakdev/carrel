@@ -26,4 +26,4 @@ None.
 
 ## Impact
 
-R-023, AD-39 (AD-05, AD-36 stay). Board: Reader.Folders, extended in its own style without a new board (the owner's go-ahead, 2026-12-22). Code: `src/ui/Folders.tsx`, `src/ui/folder-list.ts`, a new `src/ui/folder-names.ts`, `src/ui/Shell.tsx`, `src/ui/shell.css`, `src/server/routes/folders.ts`. No dependency, no write on the server.
+R-023, AD-39 (AD-05 stays; AD-36 changes in one point: the dropdown opens with one folder too, decided by the owner on 2026-12-22). Board: Reader.Folders, extended in its own style without a new board (the owner's go-ahead, 2026-12-22). Code: `src/ui/Folders.tsx`, `src/ui/folder-list.ts`, a new `src/ui/folder-names.ts`, `src/ui/Shell.tsx`, `src/ui/shell.css`, `src/server/routes/folders.ts`. No dependency, no write on the server.
