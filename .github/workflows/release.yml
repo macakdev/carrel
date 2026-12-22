@@ -1,6 +1,6 @@
 name: Release
 
-# Runs when a version tag is pushed (git tag v0.2.0 && git push origin v0.2.0).
+# Runs when a version tag is pushed (git tag v0.3.0 && git push origin v0.3.0).
 # It checks the tag, builds, attaches the package to a GitHub release and publishes to
 #   - npm (only when the NPM_TOKEN secret exists), with provenance,
 #   - GitHub Packages as @<owner>/carrel-md.

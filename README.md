@@ -43,7 +43,7 @@ That's it. Your browser opens on `README.md` (or the first document), with the f
 - **Links between documents work.** Click `[text](other.md#section)` and you land at the section. A broken link is marked as broken, with an icon and text, not only a colour.
 - **"Linked from".** Every document ends with the list of documents that link to it, with a line of context. Great for finding what depends on a page.
 - **ID references.** Write `R-013` or `AD-04` in text and carrel links it to the heading, list item or table row that defines it. Any prefix works (`INV-0042`, `ADR-12`): a prefix counts once the folder defines it three times. Useful for requirement and decision documents.
-- **Several folders in one tab.** `carrel docs specs` serves both; a dropdown in the header switches between them. Search, "Linked from" and IDs stay within the current folder.
+- **Several folders in one tab.** `carrel docs specs` serves both; a dropdown in the header switches between them, gives them readable names, removes the ones you are done with and stops carrel. Search, "Linked from" and IDs stay within the current folder.
 - **What changed since you last read it.** Documents edited since your last visit get a dot in the tree (a collapsed folder shows one too). Open one and the changed blocks are tinted, with a summary bar and "Mark as read". The history stays in your browser.
 - **Copy for agent.** Select text, add a note, and copy a ready-made prompt that points the agent at the file and the passage. Notes live for the session.
 - **Live reload that keeps your place.** Edit a file (or let an agent edit it) and the page updates in under a second without scrolling you away. New and deleted files appear in the tree.
@@ -107,7 +107,7 @@ Every [release](https://github.com/macakdev/carrel/releases) has the package att
 
 ```bash
 # the package from a release (no registry needed)
-npm install --global https://github.com/macakdev/carrel/releases/download/v0.2.0/carrel-md-0.2.0.tgz
+npm install --global https://github.com/macakdev/carrel/releases/download/v0.3.0/carrel-md-0.3.0.tgz
 
 # GitHub Packages (npm needs a GitHub token for this registry, even for a public package)
 echo "@macakdev:registry=https://npm.pkg.github.com" >> ~/.npmrc
@@ -124,7 +124,7 @@ Because the content may come from a model, carrel treats it as untrusted. See [S
 
 carrel is built to be safe to point at folders you did not write.
 
-- **Read-only.** carrel never writes to the folder it serves. Only `GET` requests are served for content, and a lint rule forbids file-write APIs outside one small module that stores a lock file in your OS state directory.
+- **Read-only.** carrel never writes to the folder it serves. Content is served to `GET` requests only. The two actions of the page, removing a folder from the server and stopping it, need the page's own `Origin` and a custom header, so another website cannot trigger them. A lint rule forbids file-write APIs outside one small module that stores a lock file in your OS state directory.
 - **Local only.** The server binds to `127.0.0.1` and rejects requests with a foreign `Host` header, which defeats DNS-rebinding.
 - **Path jail.** `../` and symlinks that leave the folder are refused.
 - **Sanitised output.** Raw HTML in Markdown goes through an allowlist sanitizer. Scripts, event handlers, `javascript:` links and remote images are removed. A corpus of hostile Markdown is part of the test suite.

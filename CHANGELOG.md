@@ -4,6 +4,23 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.3.0]
+
+### Added
+
+- Rename a folder in the header dropdown. The display name shows in the dropdown, the header and the tab title. It is kept in your browser, so the folder on disk and the URLs do not change.
+- Remove a folder from the running server in the dropdown, after a confirmation. It closes in every tab and its files stay as they are.
+- Stop Carrel from the dropdown. Every open page then shows the command that starts it again with the same folders.
+
+### Changed
+
+- The folder dropdown also opens when one folder is served.
+- The server accepts two requests that are not `GET`: removing a folder and stopping the server. Both are refused unless they come from Carrel's own page.
+
+### Fixed
+
+- Going back to a folder that is no longer served opens one that is.
+
 ## [0.2.0]
 
 ### Added
@@ -44,6 +61,7 @@ First public release.
 - A repeat run for the same folder reuses the open tab.
 - Read-only by design: loopback only, `Host` check, path jail, sanitised HTML.
 
-[Unreleased]: https://github.com/macakdev/carrel/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/macakdev/carrel/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/macakdev/carrel/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/macakdev/carrel/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/macakdev/carrel/releases/tag/v0.1.0
