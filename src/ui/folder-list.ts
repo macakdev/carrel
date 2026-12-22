@@ -13,7 +13,7 @@ export interface FolderInfo {
   rootId: string;
 }
 
-/** The folders the server holds (`/api/folders`), refetched when one is added. */
+/** The folders the server holds (`/api/folders`), refetched when one is added or removed. */
 export function useFolders(): FolderInfo[] {
   const [list, setList] = useState<FolderInfo[]>([]);
   useEffect(() => {
@@ -31,6 +31,27 @@ export function useFolders(): FolderInfo[] {
     };
   }, []);
   return list;
+}
+
+/** Sends one of the two actions (AD-38); the header proves the request comes from this page. */
+async function act(url: string): Promise<boolean> {
+  try {
+    return (await fetch(url, { method: "POST", headers: { "x-carrel": "1" } })).ok;
+  } catch {
+    return false;
+  }
+}
+
+/** Takes a folder out of the running server; its files stay. */
+export const removeFolder = (id: string): Promise<boolean> =>
+  act(`/api/folders/${encodeURIComponent(id)}/remove`);
+
+/** Ends the Carrel process. */
+export const stopCarrel = (): Promise<boolean> => act("/api/session/stop");
+
+/** The command that serves a folder again, with the characters a shell would read escaped. */
+export function startCommand(path: string): string {
+  return `carrel ${path.replace(/[\s'"()&$`;|<>*?!#\\[\]{}]/g, "\\$&")}`;
 }
 
 /** How many docs of each folder changed since this browser read them (folder id to count). */

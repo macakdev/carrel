@@ -1,5 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
-import { type FolderInfo, initials, useChangedCounts, useFolders } from "./folder-list.js";
+import {
+  type FolderInfo,
+  initials,
+  removeFolder,
+  stopCarrel,
+  useChangedCounts,
+} from "./folder-list.js";
 import { displayName, MAX_NAME, renameFolder, useFolderNames } from "./folder-names.js";
 import { navigate } from "./router.js";
 
@@ -35,6 +41,21 @@ const PENCIL = (
   </svg>
 );
 
+const CROSS = (
+  <svg
+    width="14"
+    height="14"
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    stroke-width="1.8"
+    stroke-linecap="round"
+    aria-hidden="true"
+  >
+    <path d="M6 6l12 12M18 6L6 18" />
+  </svg>
+);
+
 interface RowProps {
   folder: FolderInfo;
   tile: string;
@@ -45,6 +66,8 @@ interface RowProps {
   onActive: () => void;
   onChoose: () => void;
   onRename: (on: boolean) => void;
+  /** Absent for the only folder: Carrel always serves one. */
+  onRemove?: () => void;
 }
 
 function Row(p: RowProps) {
@@ -119,6 +142,18 @@ function Row(p: RowProps) {
       >
         {PENCIL}
       </button>
+      {p.onRemove && (
+        <button
+          key="remove"
+          type="button"
+          class="folder-action"
+          aria-label={`Remove ${shown} from Carrel`}
+          title="Remove from Carrel (the files stay)"
+          onClick={p.onRemove}
+        >
+          {CROSS}
+        </button>
+      )}
     </div>
   );
 }
@@ -156,16 +191,68 @@ function NameField(p: { folder: FolderInfo; value: string; onDone: (refocus: boo
   );
 }
 
+/** "Stop Carrel" with one confirmation in place. */
+function Stop({ onFail }: { onFail: () => void }) {
+  const [asking, setAsking] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const ask = useRef<HTMLButtonElement>(null);
+  const confirm = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (asking) confirm.current?.focus();
+  }, [asking]);
+  if (!asking)
+    return (
+      <button key="ask" type="button" class="folder-stop" ref={ask} onClick={() => setAsking(true)}>
+        Stop Carrel
+      </button>
+    );
+  return (
+    <div key="confirm" class="folder-confirm">
+      <span id="stop-question">Stop Carrel? Every folder closes, in all tabs.</span>
+      <button type="button" onClick={() => setAsking(false)}>
+        Cancel
+      </button>
+      <button
+        type="button"
+        class="danger"
+        aria-describedby="stop-question"
+        ref={confirm}
+        disabled={busy}
+        onClick={async () => {
+          setBusy(true);
+          if (await stopCarrel()) return;
+          setBusy(false);
+          setAsking(false);
+          onFail();
+        }}
+      >
+        Stop
+      </button>
+    </div>
+  );
+}
+
 /**
  * The folder button of the header (Reader.Folders, AD-36) and its dropdown: a row per folder with
- * initials, name and path, and a control that renames it in this browser (AD-39). The arrow keys and
- * Enter work on the button; Tab moves into the rows. Folders are added from the terminal only.
+ * initials, name and path, a control that renames it in this browser (AD-39) and one that removes it
+ * from the server; below them, Stop Carrel (AD-38). The arrow keys and Enter work on the button; Tab
+ * moves into the rows. Folders are added from the terminal only.
  */
-export function Folders({ current, name }: { current: string; name: string }) {
-  const folders = useFolders();
+export function Folders({
+  folders,
+  current,
+  name,
+  stopped,
+}: {
+  folders: FolderInfo[];
+  current: string;
+  name: string;
+  stopped: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
   const [renaming, setRenaming] = useState<string | null>(null);
+  const [failed, setFailed] = useState(false);
   useFolderNames();
   const root = useRef<HTMLSpanElement>(null);
   const button = useRef<HTMLButtonElement>(null);
@@ -180,6 +267,16 @@ export function Folders({ current, name }: { current: string; name: string }) {
     close(true);
     if (f.id !== current) navigate("", "", f.id);
   };
+
+  const remove = async (f: FolderInfo) => {
+    // The row goes away with its button, so the focus moves to the header button first.
+    button.current?.focus();
+    setFailed(!(await removeFolder(f.id)));
+  };
+  useEffect(() => {
+    if (stopped) close(false);
+  }, [stopped]);
+  useEffect(() => setActive((a) => Math.min(a, Math.max(0, folders.length - 1))), [folders.length]);
 
   // Before paint, so an Escape right after opening is not missed.
   useLayoutEffect(() => {
@@ -218,6 +315,7 @@ export function Folders({ current, name }: { current: string; name: string }) {
         folders.findIndex((f) => f.id === current),
       ),
     );
+    setFailed(false);
     setOpen(true);
   };
 
@@ -252,6 +350,7 @@ export function Folders({ current, name }: { current: string; name: string }) {
         type="button"
         class="folder-button"
         ref={button}
+        disabled={stopped}
         aria-label={`Folder: ${name}`}
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -279,6 +378,7 @@ export function Folders({ current, name }: { current: string; name: string }) {
               onActive={() => setActive(i)}
               onChoose={() => choose(f)}
               onRename={(on) => setRenaming(on ? f.id : null)}
+              onRemove={folders.length > 1 ? () => void remove(f) : undefined}
             />
           ))}
           <div class="folder-rule" />
@@ -286,6 +386,13 @@ export function Folders({ current, name }: { current: string; name: string }) {
             Add a folder by running <code>carrel ~/path</code> in a terminal. It opens here, in the
             same tab.
           </p>
+          <div class="folder-rule" />
+          <Stop onFail={() => setFailed(true)} />
+          {failed && (
+            <p class="folder-hint" role="alert">
+              Carrel did not do that. Reload the page and try again.
+            </p>
+          )}
         </div>
       )}
     </span>

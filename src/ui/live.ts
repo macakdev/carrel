@@ -9,7 +9,8 @@ export interface Change {
   folder?: string;
 }
 
-export type Status = "connecting" | "live" | "down";
+/** `stopped`: Carrel was stopped on purpose, from a page; the page still reconnects if it is started again. */
+export type Status = "connecting" | "live" | "down" | "stopped";
 
 const handlers = new Set<(c: Change) => void>();
 const folderHandlers = new Set<() => void>();
@@ -50,6 +51,7 @@ function connect(): void {
     if (wasDown) {
       wasDown = false;
       for (const h of handlers) h({ paths: [], tree: true, all: true });
+      for (const h of folderHandlers) h();
     }
   });
   es.addEventListener("change", (e) => {
@@ -65,9 +67,10 @@ function connect(): void {
   es.addEventListener("folders", () => {
     for (const h of folderHandlers) h();
   });
+  es.addEventListener("stopped", () => setStatus("stopped"));
   es.addEventListener("error", () => {
     wasDown = true;
-    setStatus("down");
+    if (status !== "stopped") setStatus("down");
     // The browser retries by itself while the state is CONNECTING; a closed source needs a new one.
     if (es.readyState === EventSource.CLOSED) {
       es.close();
@@ -88,7 +91,7 @@ export function onChange(fn: (c: Change) => void): () => void {
   return () => void handlers.delete(fn);
 }
 
-/** Calls `fn` when a folder was added to the server (and after a reconnect). Returns the unsubscribe. */
+/** Calls `fn` when a folder was added to the server or removed (and after a reconnect). Returns the unsubscribe. */
 export function onFolders(fn: () => void): () => void {
   folderHandlers.add(fn);
   connect();

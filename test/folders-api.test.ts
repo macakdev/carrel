@@ -112,3 +112,61 @@ test("images carry the folder in their URL", async () => {
   const d = (await (await x.get("/api/img/doc?path=a.md")).json()) as { html: string };
   expect(d.html).toContain('src="/api/img/asset?path=p.svg"');
 });
+
+const PAGE = { host: "127.0.0.1:4747", origin: "http://127.0.0.1:4747", "x-carrel": "1" };
+
+test("Remove: the folder leaves the list and stops answering, the other keeps working", async () => {
+  const { app, get, roots, b } = two();
+  expect((await get("/api/beta/doc?path=README.md")).status).toBe(200);
+  let told = 0;
+  roots.onChange(() => told++);
+  const res = await app.request("/api/folders/beta/remove", { method: "POST", headers: PAGE });
+  expect(res.status).toBe(200);
+  expect(told).toBe(1);
+  expect(roots.list().map((r) => r.id)).toEqual(["alpha"]);
+  expect((await get("/api/beta/doc?path=README.md")).status).toBe(404);
+  expect((await get("/api/alpha/doc?path=README.md")).status).toBe(200);
+
+  // Added again, it is served afresh under the same id
+  expect(roots.add(b).id).toBe("beta");
+  const again = (await (await get("/api/beta/doc?path=README.md")).json()) as { title: string };
+  expect(again.title).toBe("Beta");
+});
+
+test("Remove: unknown and last folder are refused", async () => {
+  const { app } = two();
+  const remove = (id: string) =>
+    app.request(`/api/folders/${id}/remove`, { method: "POST", headers: PAGE });
+  expect((await remove("nope")).status).toBe(404);
+  expect((await remove("alpha")).status).toBe(200);
+  expect((await remove("beta")).status).toBe(409);
+});
+
+test("Actions only from a page of this server", async () => {
+  const { app, roots } = two();
+  const post = (path: string, headers: Record<string, string>, method = "POST") =>
+    app.request(path, { method, headers });
+  const { origin, "x-carrel": mark, host } = PAGE;
+  for (const headers of [
+    { host },
+    { host, origin },
+    { host, "x-carrel": mark },
+    { host, "x-carrel": mark, origin: "null" },
+    { host, "x-carrel": mark, origin: "https://evil.example" },
+    { host, "x-carrel": mark, origin: "http://127.0.0.1:3000" },
+    { host, "x-carrel": mark, origin: "http://localhost:4747" },
+  ] as Record<string, string>[]) {
+    expect((await post("/api/folders/beta/remove", headers)).status).toBe(403);
+    expect((await post("/api/session/stop", headers)).status).toBe(403);
+  }
+  const evil = { ...PAGE, host: "evil.example", origin: "http://evil.example" };
+  expect((await post("/api/folders/beta/remove", evil)).status).toBe(403);
+  // A preflight gets no permission, and no other method or path is opened
+  const preflight = await post("/api/folders/beta/remove", PAGE, "OPTIONS");
+  expect(preflight.status).toBe(405);
+  expect(preflight.headers.get("access-control-allow-origin")).toBeNull();
+  for (const path of ["/", "/api/folders", "/api/alpha/doc", "/api/folders/beta/remove/x"])
+    expect((await post(path, PAGE)).status).toBe(405);
+  expect((await post("/api/folders/beta/remove", PAGE, "DELETE")).status).toBe(405);
+  expect(roots.list()).toHaveLength(2);
+});

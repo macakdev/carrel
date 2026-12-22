@@ -24,6 +24,8 @@ export interface RunResult {
   code: number;
   /** Set when a server is running; the caller closes it. */
   close?: () => Promise<void>;
+  /** Resolves when a page asked the server to stop; the caller then closes it. */
+  stopped?: Promise<void>;
 }
 
 const HELP = `Usage: carrel [folder...] [--no-open] [--port <n>]
@@ -132,6 +134,10 @@ export async function run(
   const uiDir = fileURLToPath(new URL("../ui", import.meta.url));
   const roots = createRoots();
   const session = createSession();
+  let requestStop = () => {};
+  const stopped = new Promise<void>((done) => {
+    requestStop = done;
+  });
   let server: Awaited<ReturnType<typeof listen>>;
   let stopRequests: (() => Promise<void>) | undefined;
   try {
@@ -139,7 +145,9 @@ export async function run(
     // The first folder is opened before listening, so the first document is as fast as with one folder.
     const first = roots.list()[0];
     if (first) await roots.open(first.id);
-    server = await listen(createApp({ roots, uiDir, session }), { port });
+    server = await listen(createApp({ roots, uiDir, session, stop: () => requestStop() }), {
+      port,
+    });
   } catch (e) {
     await roots.close();
     io.err(`carrel: ${(e as Error).message}`);
@@ -166,6 +174,7 @@ export async function run(
   opener(url);
   return {
     code: 0,
+    stopped,
     close: async () => {
       removeLock(dir);
       await stopRequests?.();
@@ -186,6 +195,10 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === realpathSync(process.a
     const stop = () => void close().then(() => process.exit(0));
     process.on("SIGINT", stop);
     process.on("SIGTERM", stop);
+    void result.stopped?.then(() => {
+      console.log("carrel: stopped from the browser");
+      stop();
+    });
   } else {
     process.exitCode = result.code;
   }

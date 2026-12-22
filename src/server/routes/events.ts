@@ -7,7 +7,8 @@ const HEARTBEAT_MS = 15_000;
 
 /**
  * `GET /api/events`: Server-Sent Events for file changes (R-008). `hello` on connect, then one `change`
- * event per batch (with the folder id) with the Markdown paths concerned; `folders` when a folder is added and whether the set of files or folders changed.
+ * event per batch (with the folder id) with the Markdown paths concerned; and whether the set of files
+ * changed; `folders` when a folder is added or removed; `stopped` before the server ends on request.
  * The batch reaches the stream after the index has been patched (the index subscribes first).
  */
 export function eventsRoute(roots: Roots, session?: Session): Hono {

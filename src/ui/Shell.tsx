@@ -4,11 +4,20 @@ import { changedPaths } from "./changed.js";
 import { changedStore, type Meta } from "./changed-store.js";
 import { Doc, type DocMeta } from "./Doc.js";
 import { Folders } from "./Folders.js";
+import { startCommand, useFolders } from "./folder-list.js";
 import { displayName, useFolderNames } from "./folder-names.js";
 import { onChange, useLiveStatus } from "./live.js";
 import { NavResizer } from "./NavResizer.js";
 import { Outline, type OutlineEntry } from "./Outline.js";
-import { currentFolder, currentHash, currentPath, navigate, replace, subscribe } from "./router.js";
+import {
+  currentFolder,
+  currentHash,
+  currentPath,
+  navigate,
+  replace,
+  replaceFolder,
+  subscribe,
+} from "./router.js";
 import { openSearch, shortcutLabel } from "./search-state.js";
 import { Tree } from "./Tree.js";
 import { getTheme, onTheme, setTheme } from "./theme.js";
@@ -48,10 +57,19 @@ export function Shell() {
     [],
   );
   const live = useLiveStatus();
+  // The folder being read was removed (here, in another tab, or before a Back): show one still served.
+  const folders = useFolders();
+  const held = folders.find((f) => f.id === folder);
+  useEffect(() => {
+    if (folders[0] && !held) replaceFolder(folders[0].id);
+  }, [folders, held]);
   useEffect(() => {
     const load = (keep: boolean) =>
       fetch(apiUrl("tree", folder))
-        .then((r) => r.json() as Promise<TreeData>)
+        .then((r) => {
+          if (!r.ok) throw new Error(`HTTP ${r.status}`);
+          return r.json() as Promise<TreeData>;
+        })
         .then((t) =>
           // The same list of files keeps its array, so the tree is not rebuilt for a new time.
           setTree((old) =>
@@ -138,7 +156,9 @@ export function Shell() {
 
   // The tab title: "<doc title> · <folder>", the folder alone with no document open.
   useFolderNames();
-  const shown = tree?.name ? displayName(tree.rootId, tree.name) : "";
+  // From the folder list first: it is there before the tree, so the dropdown stays open across a switch.
+  const named = held ?? tree;
+  const shown = named?.name ? displayName(named.rootId, named.name) : "";
   useEffect(() => {
     document.title = meta?.title
       ? shown
@@ -182,7 +202,9 @@ export function Shell() {
           Files
         </button>
         <span class="brand">Carrel</span>
-        {shown && <Folders current={folder} name={shown} />}
+        {shown && (
+          <Folders folders={folders} current={folder} name={shown} stopped={live === "stopped"} />
+        )}
         <button
           type="button"
           class="search-field"
@@ -219,7 +241,7 @@ export function Shell() {
           )}
           <span class="live" data-state={live} data-testid="live">
             <span class="live-dot" aria-hidden="true" />
-            {live === "down" ? "Offline" : "Live"}
+            {live === "down" ? "Offline" : live === "stopped" ? "Stopped" : "Live"}
           </span>
           <button
             type="button"
@@ -252,6 +274,12 @@ export function Shell() {
       {live === "down" && (
         <div class="banner" role="status" data-testid="disconnected">
           Disconnected from the Carrel server. Reconnecting…
+        </div>
+      )}
+      {live === "stopped" && (
+        <div class="banner" role="status" data-testid="stopped">
+          Carrel was stopped. To start it again, run{" "}
+          <code>{held ? startCommand(held.path) : "carrel"}</code> in a terminal.
         </div>
       )}
       {tree ? (

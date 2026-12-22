@@ -1,6 +1,7 @@
 import { readFile, stat } from "node:fs/promises";
 import { extname, resolve, sep } from "node:path";
 import { Hono } from "hono";
+import { judgeAction } from "./actions.js";
 import { createRoots, type Roots } from "./roots.js";
 import { createRoutes } from "./routes/index.js";
 import type { Session } from "./session/session.js";
@@ -17,6 +18,8 @@ export interface AppOptions {
   watcher?: Watcher;
   /** The connected pages; enables `/api/session` (tab reuse). */
   session?: Session;
+  /** Ends the server; enables `POST /api/session/stop`. */
+  stop?: () => void;
 }
 
 const TYPES: Record<string, string> = {
@@ -46,7 +49,11 @@ export function createApp(opts: AppOptions): Hono {
   });
 
   app.use("*", async (c, next) => {
-    if (c.req.method !== "GET") return c.text("Method Not Allowed", 405, { allow: "GET" });
+    if (c.req.method !== "GET") {
+      const verdict = judgeAction(c);
+      if (verdict === "refuse") return c.text("Method Not Allowed", 405, { allow: "GET" });
+      if (verdict === "forbid") return c.text("Forbidden", 403);
+    }
     await next();
   });
 
@@ -62,7 +69,7 @@ export function createApp(opts: AppOptions): Hono {
     roots = own;
   }
   const held = roots;
-  app.route("/api", createRoutes({ roots: held, session: opts.session }));
+  app.route("/api", createRoutes({ roots: held, session: opts.session, stop: opts.stop }));
 
   app.get("*", async (c) => {
     let path: string;

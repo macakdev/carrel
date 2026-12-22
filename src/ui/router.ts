@@ -50,6 +50,12 @@ export function replace(path: string, folder: string = currentFolder()): void {
   history.replaceState(null, "", toHref(path, folder));
 }
 
+/** Opens a folder in place of the current history entry, which points to a folder no longer served. */
+export function replaceFolder(folder: string): void {
+  history.replaceState(null, "", toHref("", folder));
+  notify();
+}
+
 export function subscribe(l: Listener): () => void {
   listeners.add(l);
   window.addEventListener("popstate", l);

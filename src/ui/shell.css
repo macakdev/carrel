@@ -268,6 +268,59 @@ button.folder-choose {
   color: var(--text);
 }
 
+.folder-stop {
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0 0.625rem;
+  border: 0;
+  border-radius: 0.5rem;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  font-size: 0.84375rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.folder-stop:hover {
+  background: var(--current);
+}
+
+.folder-confirm {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  min-height: 2.25rem;
+  padding: 0 0.375rem 0 0.625rem;
+  font-size: 0.84375rem;
+}
+
+.folder-confirm span {
+  flex: 1;
+}
+
+.folder-confirm button {
+  min-height: 1.75rem;
+  padding: 0 0.625rem;
+  border: 1px solid var(--border);
+  border-radius: 0.375rem;
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.folder-confirm button.danger {
+  border-color: #b3261e;
+  background: #b3261e;
+  color: #ffffff;
+}
+
+.folder-button:disabled {
+  cursor: default;
+}
+
 .folder-name {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -717,6 +770,7 @@ body.nav-resizing {
 }
 
 .live[data-state="down"] .live-dot,
+.live[data-state="stopped"] .live-dot,
 .live[data-state="connecting"] .live-dot {
   background: var(--muted);
 }
@@ -739,6 +793,12 @@ body.nav-resizing {
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.12);
   font-size: 0.875rem;
   text-align: center;
+}
+
+.banner code {
+  font-family: var(--mono);
+  font-size: 0.9em;
+  overflow-wrap: anywhere;
 }
 
 :root[data-theme="dark"] .banner {

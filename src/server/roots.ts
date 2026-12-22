@@ -29,11 +29,13 @@ export interface Roots {
   add(path: string): Root;
   list(): Root[];
   get(id: string): Root | undefined;
+  /** Stops serving a folder; false when it is unknown or the last one. Its files are not touched. */
+  remove(id: string): boolean;
   /** Builds the watcher and the indexes of a root once. */
   open(id: string): Promise<OpenRoot | undefined>;
   /** Called for each watcher batch of any opened root. */
   onBatch(listener: (id: string, batch: Batch) => void | Promise<void>): () => void;
-  /** Called when a root is added. */
+  /** Called when a root is added or removed. */
   onChange(listener: () => void): () => void;
   close(): Promise<void>;
 }
@@ -60,8 +62,23 @@ export function createRoots(): Roots & { attach(path: string, watcher: Watcher):
   const attached = new Map<string, Watcher>();
   const batchListeners = new Set<(id: string, batch: Batch) => void | Promise<void>>();
   const changeListeners = new Set<() => void>();
-  const unsubscribe: Array<() => void> = [];
-  const watchers: Watcher[] = [];
+  /** Per opened root: stops its watcher. */
+  const closers = new Map<string, () => Promise<void>>();
+
+  function remove(id: string): boolean {
+    const i = roots.findIndex((r) => r.id === id);
+    if (i < 0 || roots.length === 1) return false;
+    roots.splice(i, 1);
+    const opening = opened.get(id);
+    const stop = closers.get(id);
+    opened.delete(id);
+    closers.delete(id);
+    attached.delete(id);
+    // A root still opening is closed once it is open: a watcher closed earlier may never be ready.
+    if (opening && stop) void opening.catch(() => {}).then(stop);
+    for (const l of [...changeListeners]) l();
+    return true;
+  }
 
   function add(path: string): Root {
     const real = realpathSync(resolve(path));
@@ -83,15 +100,17 @@ export function createRoots(): Roots & { attach(path: string, watcher: Watcher):
     if (!p) {
       p = (async () => {
         const watcher = attached.get(id) ?? createWatcher(root.path);
-        watchers.push(watcher);
+        let off = () => {};
+        closers.set(id, async () => {
+          off();
+          await watcher.close().catch(() => {});
+        });
         await watcher.ready;
         const ids = createIdIndex(root.path, undefined, watcher);
         const search = createSearchIndex(root.path, watcher);
-        unsubscribe.push(
-          watcher.subscribe(async (batch) => {
-            for (const l of [...batchListeners]) await l(id, batch);
-          }),
-        );
+        off = watcher.subscribe(async (batch) => {
+          for (const l of [...batchListeners]) await l(id, batch);
+        });
         return { base: root.path, watcher, ids, search };
       })();
       opened.set(id, p);
@@ -101,6 +120,7 @@ export function createRoots(): Roots & { attach(path: string, watcher: Watcher):
 
   return {
     add,
+    remove,
     attach(path, watcher) {
       const root = add(path);
       attached.set(root.id, watcher);
@@ -118,8 +138,7 @@ export function createRoots(): Roots & { attach(path: string, watcher: Watcher):
       return () => void changeListeners.delete(listener);
     },
     async close() {
-      for (const off of unsubscribe) off();
-      await Promise.all(watchers.map((w) => w.close().catch(() => {})));
+      await Promise.all([...closers.values()].map((stop) => stop()));
     },
   };
 }
