@@ -53,9 +53,9 @@
     "@types/markdown-it": "^14.2.0",
     "@types/node": "^26.6.12",
     "@types/sanitize-html": "^2.16.2",
-    "mermaid": "12.4.1",
+    "mermaid": "13.0.0",
     "preact": "^11.3.0",
-    "shiki": "4.6.0",
+    "shiki": "4.7.0",
     "typescript": "^7.0.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
